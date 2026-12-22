@@ -1,0 +1,2294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life of Neuron — Chemical Evolution</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&family=Bebas+Neue&display=swap');
+
+:root {
+  --bg: #0e1a14;
+  --world-bg: #111f17;
+  --panel-bg: #0c1a12;
+  --border: #1e4028;
+  --text: #6aaa80;
+  --text-bright: #c8f0d8;
+  --text-dim: #2e5a3a;
+  --exc: #00ffaa;
+  --inh: #ff5577;
+  --energy-col: #ffd060;
+  --night-col: rgba(5,10,30,0.62);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 14px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 22px;
+  background: linear-gradient(90deg, #0c1a12, #0f2016);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 20;
+  box-shadow: 0 2px 20px rgba(0,255,100,0.06);
+}
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.7rem;
+  letter-spacing: 0.22em;
+  color: var(--text-bright);
+  text-shadow: 0 0 20px rgba(0,255,170,0.3);
+}
+.logo span { color: var(--exc); text-shadow: 0 0 16px rgba(0,255,170,0.7); }
+.logo small { font-size: 0.6rem; letter-spacing: 0.15em; color: var(--text-dim); margin-left: 10px; vertical-align: middle; }
+
+.hctrls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+button {
+  background: rgba(0,255,100,0.04);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  padding: 6px 14px;
+  cursor: pointer;
+  letter-spacing: 0.07em;
+  transition: all 0.15s;
+  border-radius: 2px;
+}
+button:hover { border-color:var(--exc); color:var(--exc); background:rgba(0,255,170,0.08); }
+button.active { background:rgba(0,255,170,0.12); color:var(--exc); border-color:var(--exc); }
+
+.spd { display:flex; align-items:center; gap:6px; font-size:0.72rem; color:var(--text); }
+input[type=range] {
+  -webkit-appearance:none; width:80px; height:3px;
+  background:var(--border); outline:none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:11px; height:11px;
+  border-radius:50%; background:var(--exc); cursor:pointer;
+}
+.infobadge { font-size:0.72rem; color:var(--text); letter-spacing:0.05em; }
+.infobadge span { color:var(--text-bright); font-weight:600; }
+
+.main { display:flex; flex:1; overflow:hidden; flex-direction:column; min-height:0; }
+.top-row { display:flex; flex:1; overflow:hidden; min-height:0; }
+
+/* WORLD */
+.world-wrap { flex:1; position:relative; overflow:hidden; background:var(--world-bg); min-width:0; }
+#worldCanvas { position:absolute; top:0; left:0; width:100%; height:100%; object-fit:contain; }
+#nightLayer { position:absolute; inset:0; background:var(--night-col); opacity:0; pointer-events:none; transition:opacity 3s; z-index:2; }
+
+.wbadge-tl {
+  position:absolute; top:14px; left:14px; z-index:5;
+  display:flex; flex-direction:column; gap:6px; pointer-events:none;
+}
+.wb {
+  background:rgba(12,26,18,0.9); border:1px solid var(--border);
+  padding:6px 14px; font-size:0.72rem; letter-spacing:0.07em;
+  color:var(--text); border-radius:3px; backdrop-filter:blur(4px);
+}
+.wb span { color:var(--text-bright); font-weight:600; }
+
+.wbadge-tr {
+  position:absolute; top:14px; right:14px; z-index:5;
+  pointer-events:none; display:flex; flex-direction:column; gap:6px; align-items:flex-end;
+}
+.wb.milestone { color:var(--exc); border-color:var(--exc); font-size:0.65rem; max-width:200px; text-align:right; }
+
+.event-flash {
+  position:absolute; bottom:20px; left:50%; transform:translateX(-50%);
+  background:rgba(12,26,18,0.95); border:1px solid var(--exc);
+  color:var(--exc); font-size:0.75rem; padding:8px 20px;
+  letter-spacing:0.1em; pointer-events:none; opacity:0;
+  transition:opacity 0.4s; z-index:10; white-space:nowrap;
+}
+.event-flash.show { opacity:1; }
+
+/* PANEL */
+.npanel {
+  width:340px; flex-shrink:0;
+  background:linear-gradient(180deg,#0c1a12,#0a1810);
+  border-left:1px solid var(--border);
+  display:flex; flex-direction:column; overflow:hidden;
+  min-height:0;
+}
+.npanel-hdr {
+  padding:9px 14px; border-bottom:1px solid var(--border);
+  display:flex; justify-content:space-between; align-items:center; flex-shrink:0;
+  background:rgba(0,255,100,0.03);
+}
+.npanel-title { font-size:0.62rem; letter-spacing:0.14em; color:var(--text-dim); text-transform:uppercase; }
+.cid { font-size:0.68rem; color:var(--exc); }
+#chemCanvas { flex:1; width:100%; min-height:0; }
+
+.ebar-wrap {
+  padding:7px 14px; border-top:1px solid var(--border); flex-shrink:0;
+  display:flex; flex-direction:column; gap:4px;
+}
+.ebar-lbl { display:flex; justify-content:space-between; font-size:0.6rem; color:var(--text); }
+.ebar-lbl span { color:var(--energy-col); font-weight:600; }
+.etrack { height:5px; background:var(--border); border-radius:3px; overflow:hidden; }
+.efill { height:100%; background:var(--energy-col); transition:width 0.3s; border-radius:3px; }
+
+/* GENOME DISPLAY */
+.genome-wrap {
+  padding:8px 14px; border-top:1px solid var(--border); flex-shrink:0;
+}
+.genome-title { font-size:0.55rem; letter-spacing:0.12em; color:var(--text-dim); margin-bottom:6px; }
+.genome-grid { display:grid; grid-template-columns:1fr 1fr; gap:3px; }
+.gene-row { display:flex; align-items:center; gap:6px; font-size:0.55rem; }
+.gene-name { color:var(--text-dim); width:70px; flex-shrink:0; }
+.gene-bar-track { flex:1; height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+.gene-bar-fill { height:100%; border-radius:2px; transition:width 0.5s; }
+.gene-val { color:var(--text-bright); width:28px; text-align:right; font-size:0.5rem; }
+
+/* CREATURE INFO */
+.cinfo {
+  padding:7px 14px; border-top:1px solid var(--border); flex-shrink:0;
+  font-size:0.6rem; color:var(--text); line-height:1.9;
+}
+.cinfo span { color:var(--text-bright); font-weight:600; }
+
+/* FEATURES */
+.features-wrap { padding:6px 14px 8px; border-top:1px solid var(--border); flex-shrink:0; }
+.feat-title { font-size:0.52rem; letter-spacing:0.1em; color:var(--text-dim); margin-bottom:5px; }
+.feat-list { display:grid; grid-template-columns:1fr 1fr; gap:3px; }
+.feat-item { display:flex; align-items:center; gap:5px; font-size:0.55rem; color:var(--text-dim); transition:color 0.5s; }
+.feat-item.emerged { color:var(--text-bright); }
+.feat-dot { width:6px; height:6px; border-radius:50%; background:var(--text-dim); flex-shrink:0; transition:all 0.5s; }
+.feat-item.emerged .feat-dot { background:var(--exc); box-shadow:0 0 5px var(--exc); }
+
+/* STATS OVERLAY */
+#statsOverlay {
+  position:absolute; inset:0; background:rgba(8,14,10,0.96);
+  z-index:100; display:none; flex-direction:column;
+  padding:24px; gap:14px; overflow-y:auto;
+}
+#statsOverlay.open { display:flex; }
+.sto-close {
+  position:absolute; top:16px; right:20px;
+  background:transparent; border:1px solid var(--border);
+  color:var(--text); font-family:'IBM Plex Mono',monospace;
+  font-size:0.65rem; padding:5px 12px; cursor:pointer; border-radius:2px;
+}
+.sto-close:hover { border-color:var(--exc); color:var(--exc); }
+.sto-title {
+  font-family:'Bebas Neue',sans-serif; font-size:1.6rem;
+  letter-spacing:0.2em; color:var(--text-bright);
+  text-shadow:0 0 20px rgba(0,255,170,0.3);
+}
+.sto-subtitle { font-size:0.6rem; letter-spacing:0.1em; color:var(--text-dim); margin-top:-8px; }
+.sto-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.sto-card {
+  background:var(--panel-bg); border:1px solid var(--border);
+  padding:12px 14px; border-radius:2px;
+}
+.sto-val { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; color:var(--text-bright); letter-spacing:0.08em; }
+.sto-lbl { font-size:0.52rem; letter-spacing:0.1em; color:var(--text-dim); margin-top:2px; }
+.sto-section { font-size:0.58rem; letter-spacing:0.12em; color:var(--text-dim); margin-top:4px; }
+.sto-row { display:flex; flex-direction:column; gap:10px; }
+.sto-2col { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+/* Genome evolution bars */
+.genome-evo { display:flex; flex-direction:column; gap:6px; }
+.gevo-row { display:flex; align-items:center; gap:8px; font-size:0.58rem; }
+.gevo-name { width:70px; color:var(--text-dim); flex-shrink:0; }
+.gevo-track { flex:1; height:5px; background:var(--border); border-radius:3px; position:relative; }
+.gevo-fill { height:100%; border-radius:3px; transition:width 0.6s; }
+.gevo-range {
+  position:absolute; top:0; height:100%; border-radius:3px;
+  background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.1);
+}
+.gevo-val { color:var(--text-bright); width:38px; text-align:right; font-size:0.52rem; }
+.gevo-trend { font-size:0.6rem; width:14px; text-align:center; }
+
+/* Feature timeline */
+.feat-timeline { display:flex; flex-direction:column; gap:5px; }
+.feat-tl-row { display:flex; align-items:center; gap:10px; font-size:0.6rem; }
+.feat-tl-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.feat-tl-name { width:130px; }
+.feat-tl-gen { color:var(--exc); width:60px; }
+.feat-tl-bar { flex:1; height:4px; background:var(--border); border-radius:2px; }
+.feat-tl-fill { height:100%; border-radius:2px; background:var(--exc); }
+
+/* Insights */
+.insights { display:flex; flex-direction:column; gap:6px; }
+.insight-item {
+  background:var(--panel-bg); border:1px solid var(--border);
+  border-left:3px solid var(--exc); padding:8px 12px;
+  font-size:0.6rem; color:var(--text); line-height:1.7; border-radius:0 2px 2px 0;
+}
+.insight-item.warn { border-left-color:#ff9f00; }
+.insight-item.info { border-left-color:#00cfff; }
+.insight-label { font-size:0.5rem; letter-spacing:0.1em; color:var(--text-dim); margin-bottom:2px; }
+
+/* Pop genome canvas */
+#popGenomeCanvas { width:100%; height:120px; background:var(--panel-bg); border:1px solid var(--border); border-radius:2px; }
+#survCanvas2 { width:100%; height:100px; background:var(--panel-bg); border:1px solid var(--border); border-radius:2px; }
+/* Event history */
+.event-history { display:flex; flex-direction:column; gap:4px; }
+.ev-row {
+  display:flex; align-items:center; gap:10px;
+  font-size:0.58rem; padding:6px 10px;
+  background:var(--panel-bg); border:1px solid var(--border); border-radius:2px;
+}
+.ev-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; box-shadow:0 0 4px currentColor; }
+.ev-label { width:160px; flex-shrink:0; font-weight:600; }
+.ev-gen { color:var(--text-dim); width:60px; }
+.ev-tick { color:var(--text-dim); width:80px; }
+.ev-desc { color:var(--text); flex:1; }
+.ev-type-env { border-left:3px solid #ff9f00; }
+.ev-type-mut { border-left:3px solid #b8ff57; }
+.ev-none { color:var(--text-dim); font-size:0.6rem; padding:8px; }
+
+.timeline {
+  height:68px; flex-shrink:0;
+  background:var(--panel-bg); border-top:1px solid var(--border);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.timeline-hdr {
+  padding:4px 16px; border-bottom:1px solid var(--border);
+  font-size:0.58rem; letter-spacing:0.1em; color:var(--text-dim);
+  display:flex; justify-content:space-between; flex-shrink:0;
+}
+#tlCanvas { flex:1; width:100%; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">LIFE OF <span>NEURON</span><small>CHEMICAL EVOLUTION</small></div>
+  <div class="hctrls">
+    <button id="btnPlay">⏸ PAUSE</button>
+    <button id="btnStep">STEP</button>
+    <button id="btnReset">RESET</button>
+    <div class="spd">SPD <input type="range" id="slSpeed" min="1" max="15" value="5"></div>
+    <button id="btnStats">STATS ↗</button>
+    <button onclick="window.open('life-of-neuron-info.html','_blank')" style="border-color:#00cfff;color:#00cfff">INFO ↗</button>
+    <button id="btnFullscreen">⛶ FULLSCREEN</button>
+    <button onclick="exportSimData()">EXPORT REPORT DATA</button>
+    <div class="infobadge">
+      GEN <span id="genNum">0</span> &nbsp;
+      SEASON <span id="seasonLabel">SPRING</span> &nbsp;
+      TICK <span id="tickNum">0</span>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+  <div class="top-row">
+
+    <div class="world-wrap" id="worldWrap">
+      <canvas id="worldCanvas"></canvas>
+      <div id="nightLayer"></div>
+      <div class="wbadge-tl">
+        <div class="wb">ALIVE <span id="aliveCount">0</span></div>
+        <div class="wb">BEST <span id="bestTime">0</span> ticks</div>
+        <div class="wb">☀ <span id="timeLabel">DAY</span> &nbsp; <span id="seasonBadge">SPRING</span></div>
+      </div>
+      <div class="wbadge-tr">
+        <div class="wb milestone" id="milestoneBadge" style="display:none"></div>
+      </div>
+      <div class="event-flash" id="eventFlash"></div>
+
+      <!-- STATS OVERLAY -->
+      <div id="statsOverlay">
+        <button class="sto-close" id="btnCloseStats">✕ CLOSE</button>
+        <div class="sto-title">POPULATION STATS</div>
+        <div class="sto-subtitle">CHEMICAL EVOLUTION — REAL TIME ANALYSIS</div>
+
+        <!-- Key numbers -->
+        <div class="sto-grid">
+          <div class="sto-card"><div class="sto-val" id="stGen">0</div><div class="sto-lbl">GENERATION</div></div>
+          <div class="sto-card"><div class="sto-val" id="stBest">0</div><div class="sto-lbl">BEST SURVIVAL (ticks)</div></div>
+          <div class="sto-card"><div class="sto-val" id="stAvg">0</div><div class="sto-lbl">AVG SURVIVAL</div></div>
+          <div class="sto-card"><div class="sto-val" id="stPop">0</div><div class="sto-lbl">ALIVE NOW</div></div>
+          <div class="sto-card"><div class="sto-val" id="stDeaths">0</div><div class="sto-lbl">TOTAL DEATHS</div></div>
+          <div class="sto-card"><div class="sto-val" id="stBorn">0</div><div class="sto-lbl">TOTAL BORN</div></div>
+          <div class="sto-card"><div class="sto-val" id="stAvgUnits">0</div><div class="sto-lbl">AVG UNITS / CREATURE</div></div>
+          <div class="sto-card"><div class="sto-val" id="stAvgBonds">0</div><div class="sto-lbl">AVG BONDS / CREATURE</div></div>
+          <div class="sto-card"><div class="sto-val" id="stPopComp">0%</div><div class="sto-lbl">POPULATION COMPLEXITY</div></div>
+          <div class="sto-card"><div class="sto-val" id="stAvgScore">0.00</div><div class="sto-lbl">AVG NET SCORE</div></div>
+        </div>
+
+        <div class="sto-2col">
+          <!-- Genome evolution -->
+          <div>
+            <div class="sto-section">GENOME EVOLUTION — POPULATION AVERAGES (▲ rising ▼ falling —)</div>
+            <div style="height:10px"></div>
+            <div class="genome-evo" id="genomeEvo"></div>
+          </div>
+
+          <!-- Emerged features -->
+          <div>
+            <div class="sto-section">EMERGED FEATURES — FIRST SEEN IN POPULATION</div>
+            <div style="height:10px"></div>
+            <div class="feat-timeline" id="featTimeline"></div>
+          </div>
+        </div>
+
+        <div class="sto-2col">
+          <!-- Survival curve -->
+          <div>
+            <div class="sto-section">SURVIVAL CURVE — AVG TICKS ALIVE PER GENERATION</div>
+            <div style="height:6px"></div>
+            <canvas id="survCanvas2"></canvas>
+          </div>
+          <!-- Genome drift over generations -->
+          <div>
+            <div class="sto-section">DOMINANT GENOME RATE OVER GENERATIONS</div>
+            <div style="height:6px"></div>
+            <canvas id="popGenomeCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Insights -->
+        <div class="sto-section">INSIGHTS</div>
+        <div class="insights" id="insightsList"></div>
+
+        <!-- Event History -->
+        <div class="sto-section">EVENT HISTORY — ENVIRONMENTAL & MUTATION EVENTS</div>
+        <div class="event-history" id="eventHistory"></div>
+      </div>
+
+    </div><!-- end world-wrap -->
+
+    <div class="npanel">
+      <div class="npanel-hdr">
+        <span class="npanel-title">Chemical Network</span>
+        <span class="cid" id="creatureId">— select —</span>
+      </div>
+      <canvas id="chemCanvas"></canvas>
+      <div class="ebar-wrap">
+        <div class="ebar-lbl">ATP (ENERGY) <span id="energyVal">—</span></div>
+        <div class="etrack"><div class="efill" id="energyFill"></div></div>
+      </div>
+      <div class="genome-wrap">
+        <div class="genome-title">GENOME — REACTION RATES</div>
+        <div class="genome-grid" id="genomeGrid"></div>
+      </div>
+      <div class="cinfo">
+        GEN <span id="liGen">—</span> &nbsp;
+        AGE <span id="liAge">—</span> &nbsp;
+        UNITS <span id="liUnits">—</span><br>
+        BONDS <span id="liBonds">—</span> &nbsp;
+        LOOPS <span id="liLoops">—</span> &nbsp;
+        LINEAGE <span id="liLineage">—</span>
+      </div>
+      <div class="features-wrap">
+        <div class="feat-title">EMERGED FEATURES</div>
+        <div class="feat-list">
+          <div class="feat-item" id="feat0"><div class="feat-dot"></div>SIGNAL PATH</div>
+          <div class="feat-item" id="feat1"><div class="feat-dot"></div>FEEDBACK LOOP</div>
+          <div class="feat-item" id="feat2"><div class="feat-dot"></div>DETECTOR UNIT</div>
+          <div class="feat-item" id="feat3"><div class="feat-dot"></div>MOTOR UNIT</div>
+          <div class="feat-item" id="feat4"><div class="feat-dot"></div>INTERNEURON</div>
+          <div class="feat-item" id="feat5"><div class="feat-dot"></div>CENTRAL HUB</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="timeline">
+    <div class="timeline-hdr">
+      <span>EVOLUTIONARY TIMELINE — avg survival / generation</span>
+      <span id="tlInfo" style="color:var(--exc)"></span>
+    </div>
+    <canvas id="tlCanvas"></canvas>
+  </div>
+</div>
+
+<script>
+// ================================================================
+// LIFE OF NEURON v7 — Chemical Architecture Evolution
+// ================================================================
+// Every process inside a creature is a CHEMICAL REACTION:
+//   Reactants → [rate] → Products
+//
+// The GENOME is 10 reaction rates. Nothing else is inherited.
+// Everything — signal paths, bonds, loops, behaviour — emerges
+// from these rates interacting with the environment.
+//
+// Molecules inside each unit:
+//   ATP    — energy currency
+//   ION    — electrical potential (drives firing)
+//   SIG    — signal molecule (propagates between units)
+//   BOND   — connection strength between units
+//   DMG    — damage molecule
+//   WASTE  — metabolic byproduct
+//
+// Reactions (all governed by genome rates):
+//   Food + membrane     →[r_eat]→    ATP
+//   ATP                 →[r_drain]→  WASTE
+//   External + membrane →[r_sense]→  ION
+//   ION                 →[r_prop]→   SIG  (fires)
+//   SIG                 →[r_decay]→  nothing
+//   SIG sustained       →[r_bond]→   BOND (connection forms)
+//   BOND absent         →[r_prune]→  nothing (connection dies)
+//   ATP + SIG           →[r_grow]→   new unit
+//   Threat + membrane   →[r_dmg]→    DMG
+//   ATP + DMG           →[r_repair]→ nothing (heals)
+// ================================================================
+
+const worldCanvas = document.getElementById('worldCanvas');
+const wCtx = worldCanvas.getContext('2d');
+const chemCanvas = document.getElementById('chemCanvas');
+const cCtx = chemCanvas.getContext('2d');
+const tlCanvas = document.getElementById('tlCanvas');
+const tlCtx = tlCanvas.getContext('2d');
+const wrap = document.getElementById('worldWrap');
+
+let WW, WH, CW, CH, TLW, TLH;
+const WORLD_W=1000, WORLD_H=650;
+function resize() {
+  WW = WORLD_W; WH = WORLD_H;   // same world on every screen
+  worldCanvas.width = WW; worldCanvas.height = WH;
+  CW = chemCanvas.offsetWidth; CH = chemCanvas.offsetHeight;
+  chemCanvas.width = CW; chemCanvas.height = CH;
+  TLW = tlCanvas.offsetWidth; TLH = tlCanvas.offsetHeight;
+  tlCanvas.width = TLW; tlCanvas.height = TLH;
+}
+window.addEventListener('resize', resize);
+
+// ── EXPERIMENT CONFIG ──
+// Set from the URL, e.g. life-of-neuron-v6.html?seed=7&bonds=1&bonus=1
+const PARAMS = typeof URLSearchParams!=='undefined' ? new URLSearchParams(location.search) : new Map();
+const CONFIG = {
+  SEED:             Number(PARAMS.get('seed')) || 1,
+  INHERIT_BONDS:    PARAMS.get('bonds') === '1',  // off = only the genome is inherited
+  COMPLEXITY_BONUS: PARAMS.get('bonus') === '1',  // off = no extra energy for complex networks
+};
+function seedRandom(a){
+  Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+}
+let cohort=[];              // every creature born in the current generation
+let popFeatureGen={};       // generation in which each feature was first seen
+const MOTOR_L=0, MOTOR_R=1; // fixed body parts, unaffected by unit growth
+
+// ── WORLD CONFIG ──
+const SEASON_LEN  = 2000;
+const DAY_LEN     = 500;
+const SEASONS     = ['SPRING','SUMMER','AUTUMN','WINTER'];
+const SEASON_COLS = ['#44aa66','#f0c040','#cc7733','#6699cc'];
+const MAX_POP     = 30;
+const INIT_POP    = 22;
+
+// Food types
+const FOODS = [
+  { col:'#ffee44', energy:6,  r:4,  base:50 },
+  { col:'#44cc44', energy:22, r:6,  base:28 },
+  { col:'#cc88ff', energy:45, r:8,  base:12 },
+  { col:'#ff6644', energy:90, r:11, base:5  },
+];
+const FOOD_SEASON = [
+  [1.2,0.8,0.6,0.3],
+  [1.4,1.0,0.5,0.1],
+  [0.5,1.2,1.8,0.2],
+  [0.3,0.6,1.4,0.4],
+];
+const SHELTERS = [
+  { col:'#334455', r:24, drain:0.25, count:2 },
+  { col:'#226633', r:20, drain:0.55, count:4 },
+  { col:'#2255aa', r:28, drain:0.40, count:3 },
+  { col:'#556633', r:32, drain:0.70, count:5 },
+  { col:'#776655', r:16, drain:1.00, count:3 },
+];
+const SHELTER_ICONS = ['⛰','🌿','💧','🌾','🪨'];
+
+// ── GENOME ──
+// 10 reaction rates — the ONLY thing inherited
+const GENE_NAMES = [
+  'r_eat',    // food → ATP rate
+  'r_drain',  // ATP → waste rate
+  'r_sense',  // external → ION rate
+  'r_prop',   // ION → SIG rate
+  'r_decay',  // SIG → nothing rate
+  'r_bond',   // SIG sustained → BOND rate
+  'r_prune',  // BOND decay rate
+  'r_grow',   // ATP+SIG → new unit rate
+  'r_dmg',    // threat → DMG rate
+  'r_repair', // ATP+DMG → repair rate
+];
+const GENE_COLS = [
+  '#ffd060','#ff6644','#00cfff','#00ffaa','#ff5577',
+  '#b06aff','#ff9f00','#44cc44','#ff4444','#6699cc'
+];
+
+function makeGenome(parent) {
+  if (!parent) {
+    // Generation 0: random rates, all weak
+    return {
+      r_eat:    0.05 + Math.random()*0.15,
+      r_drain:  0.02 + Math.random()*0.04,
+      r_sense:  0.02 + Math.random()*0.08,
+      r_prop:   0.01 + Math.random()*0.06,
+      r_decay:  0.05 + Math.random()*0.15,
+      r_bond:   0.005 + Math.random()*0.02,
+      r_prune:  0.01 + Math.random()*0.03,
+      r_grow:   0.001 + Math.random()*0.005,
+      r_dmg:    0.05 + Math.random()*0.15,
+      r_repair: 0.02 + Math.random()*0.08,
+    };
+  }
+  // Inherit with mutation — rate boosted during radiation/mutation events
+  const g = {};
+  const MR = 0.12 * MUTATION_MULT;
+  GENE_NAMES.forEach(name => {
+    let v = parent[name];
+    if (Math.random() < MR) v *= 0.7 + Math.random()*0.6;
+    if (Math.random() < 0.03*MUTATION_MULT) v += (Math.random()-0.5)*0.02;
+    g[name] = Math.max(0.001, Math.min(0.99, v));
+  });
+  return g;
+}
+
+// ── CHEMICAL UNIT ──
+// Each unit is a proto-cell with molecule concentrations
+function makeUnit(id, lx, ly) {
+  return {
+    id, lx, ly,     // local position within creature
+    // Molecule concentrations (0-1)
+    ATP:   0.5 + Math.random()*0.2,
+    ION:   Math.random()*0.1,
+    SIG:   0,
+    BOND:  0,        // outgoing bond strength (to bonded units)
+    DMG:   0,
+    WASTE: 0,
+    // Rolling average for smooth display
+    SIG_avg: 0,
+    ION_avg: 0,
+    // Usage tracking for feature detection
+    fireCount:    0,
+    receiveCount: 0,
+    extHits:      0,
+    age:          0,
+    // Bonds to other units: [{unitId, strength}]
+    bonds: [],
+    // Co-activation buffer for spontaneous bonding
+    coFire: new Map(),
+  };
+}
+
+// ── CREATURE ──
+let idCounter = 0;
+function makeCreature(x, y, parentGenome, parentBonds, gen) {
+  const id = ++idCounter;
+  const hue = parentGenome ? (((gen*37)%360)) : Math.random()*360;
+
+  // Genome — only thing inherited
+  const genome = makeGenome(parentGenome);
+
+  // Units — start with 4-6 generic units, NO bonds
+  const nUnits = parentGenome
+    ? Math.max(3, Math.min(18, 4 + Math.floor(Math.random()*3)))
+    : 4 + Math.floor(Math.random()*3);
+
+  const units = [];
+  const spread = 35;
+  for (let i=0; i<nUnits; i++) {
+    const angle = (i/nUnits)*Math.PI*2;
+    const r = spread*(0.5+Math.random()*0.5);
+    const a = i===MOTOR_L ? -Math.PI/2 : i===MOTOR_R ? Math.PI/2 : angle;
+    units.push(makeUnit(i, Math.cos(a)*r, Math.sin(a)*r));
+  }
+
+  // Inherit bonds with mutation — or start with none
+  let bonds = []; // [{srcId, dstId, strength}]
+  if (CONFIG.INHERIT_BONDS && parentBonds && parentBonds.length > 0) {
+    parentBonds.forEach(b => {
+      if (b.srcId < nUnits && b.dstId < nUnits && Math.random() < 0.85) {
+        const s = Math.max(0.01, Math.min(1, b.strength*(0.8+Math.random()*0.4)));
+        bonds.push({ srcId:b.srcId, dstId:b.dstId, strength:s, age:0 });
+      }
+    });
+    // Occasional new bond from mutation
+    if (Math.random() < 0.2 && nUnits >= 2) {
+      const a = Math.floor(Math.random()*nUnits);
+      const b = Math.floor(Math.random()*nUnits);
+      if (a!==b) bonds.push({ srcId:a, dstId:b, strength:0.05+Math.random()*0.1, age:0 });
+    }
+  }
+  // Generation 0: no bonds at all — must form from chemistry
+
+  const creature = {
+    id, gen: gen||0,
+    lineage: parentGenome ? (parentGenome._lineage||id) : id,
+    hue, color:`hsl(${hue},65%,65%)`,
+    x: x ?? (50+Math.random()*(WW-100)),
+    y: y ?? (50+Math.random()*(WH-100)),
+    angle: Math.random()*Math.PI*2,
+    speed: 0.4+Math.random()*0.4,
+    age: 0, alive: true,
+    genome, units, bonds,
+    nUnits,
+    // Movement state driven by chemistry
+    turnSignal: 0,
+    speedSignal: 0,
+    // World context (set each tick)
+    nearFood: 0,
+    nearThreat: 0,
+    nearShelter: 0,
+    inShelterType: null,
+    trail: [],
+    reproTimer: 0,
+    deathAge: 0,
+    r: 8,
+    painCooldown: 0,
+    netScore: 0,
+    features: { signalPath:false, feedbackLoop:false, detectorUnit:false, motorUnit:false, interneuron:false, centralHub:false },
+    featTimer: 0,
+    // Smooth activation display
+    displayActivations: [],
+  };
+  cohort.push(creature);
+  return creature;
+}
+
+// ── CHEMICAL REACTIONS — one tick ──
+function runChemistry(c) {
+  const g = c.genome;
+  const units = c.units;
+  const n = units.length;
+
+  // 1. SPONTANEOUS FIRING — resting membrane potential
+  // Real cells fire spontaneously roughly once per second from thermal noise.
+  // Very rare per tick — only occasional, not constant.
+  units.forEach(u => {
+    if (u.ATP > 0.2 && Math.random() < 0.003) { // ~1 in 333 ticks
+      u.ION = Math.min(1, u.ION + 0.06 + Math.random()*0.04);
+    }
+    u.age++;
+  });
+
+  // 2. FOOD SIGNAL → ION  [r_sense]
+  // Denser chemical environment — signals reach further and stronger
+  // Early Earth chemistry was thick with organic molecules
+  const extFood   = c.nearFood;
+  const extThreat = c.nearThreat;
+  const extWarmth = c.nearShelter;
+  // Each unit sits somewhere on the body and responds most to stimuli on that side
+  units.forEach(u => {
+    const face = Math.atan2(u.ly, u.lx);                 // relative to heading
+    const side = dir => dir===null ? 0 : 0.25 + 0.75*Math.max(0, Math.cos(dir-face));
+    const ext = extFood*side(c.foodDir)*0.8 + extThreat*side(c.threatDir)*0.5 + extWarmth*side(c.shelterDir)*0.3;
+    u.ION = Math.min(1, u.ION + ext * g.r_sense * 0.6);
+    if (ext * g.r_sense > 0.04) u.extHits++;
+  });
+
+  // 3. ATP → WASTE  [r_drain]
+  units.forEach(u => {
+    u.ATP = Math.max(0, u.ATP - g.r_drain * 0.0002);
+  });
+
+  // 4. ION → SIG  [r_prop] — unit fires if ION above threshold
+  const FIRE_THRESH = 0.22; // slightly lower — easier to fire
+  units.forEach(u => {
+    if (u.ION > FIRE_THRESH) {
+      const sigProduced = u.ION * g.r_prop;
+      u.SIG = Math.min(1, u.SIG + sigProduced);
+      u.ION = Math.max(0, u.ION - sigProduced*0.6);
+      if (sigProduced > 0.03) u.fireCount++;
+    }
+    u.ION *= 0.90; // ION leak
+  });
+
+  // 5. SIG propagates through BONDS
+  c.bonds.forEach(b => {
+    const src = units[b.srcId];
+    const dst = units[b.dstId];
+    if (!src||!dst) return;
+    if (src.SIG > 0.08) {
+      const transfer = src.SIG * b.strength * 0.5;
+      dst.ION = Math.min(1, dst.ION + transfer);
+      dst.receiveCount++;
+      src.outputCount = (src.outputCount||0)+1;
+    }
+  });
+
+  // 6. SIG → decay  [r_decay]
+  // Slower decay — early cells had no dedicated signal cleanup mechanisms
+  // Signal persists longer giving co-activation time to accumulate
+  units.forEach(u => {
+    u.SIG *= (1 - g.r_decay * 0.15); // was 0.3 — now half as fast
+    u.SIG_avg = u.SIG_avg*0.85 + u.SIG*0.15;
+    u.ION_avg = u.ION_avg*0.85 + u.ION*0.15;
+  });
+
+  // 7. SIG sustained → BOND FORMATION  [r_bond]
+  // Bond threshold scales inversely with r_bond — higher r_bond = easier bonding
+  // This is biologically grounded: r_bond represents the molecular sensitivity of
+  // the co-activation detector. High r_bond = more sensitive = fewer co-fires needed.
+  // At r_bond=0.007: threshold=0.28 (40 co-fires)
+  // At r_bond=0.025: threshold=0.20 (8 co-fires)
+  // At r_bond=0.050: threshold=0.15 (3 co-fires)
+  const BOND_THRESH = Math.max(0.10, 0.35 - g.r_bond * 4.0);
+  const firing = units.filter(u => u.SIG > 0.10 || u.ION > FIRE_THRESH);
+  if (firing.length >= 2) {
+    for (let i=0; i<firing.length; i++) {
+      for (let j=i+1; j<firing.length; j++) {
+        const a=firing[i], b=firing[j];
+        const key = Math.min(a.id,b.id)*100+Math.max(a.id,b.id);
+        a.coFire.set(key, (a.coFire.get(key)||0) + g.r_bond);
+        const coVal = a.coFire.get(key);
+        if (coVal > BOND_THRESH) {
+          const exists = c.bonds.some(bd =>
+            (bd.srcId===a.id&&bd.dstId===b.id)||(bd.srcId===b.id&&bd.dstId===a.id)
+          );
+          const MAX_BONDS = n * 5;
+          if (!exists && c.bonds.length < MAX_BONDS) {
+            const src = a.fireCount >= b.fireCount ? a : b;
+            const dst = src===a ? b : a;
+            const w = 0.05 + Math.random()*0.1;
+            c.bonds.push({ srcId:src.id, dstId:dst.id, strength:w, age:0 });
+          }
+          a.coFire.delete(key);
+        }
+      }
+    }
+  }
+
+  // 8. Strengthen/prune bonds
+  c.bonds.forEach(b => {
+    const src=units[b.srcId], dst=units[b.dstId];
+    if(!src||!dst)return;
+    if (src.SIG>0.08 && dst.ION>0.1) {
+      b.strength = Math.min(1, b.strength + g.r_bond*0.02);
+      b.age++;
+    } else {
+      b.strength *= (1-g.r_prune*0.02);
+    }
+  });
+  c.bonds = c.bonds.filter(b => b.strength > 0.01);
+
+  // Decay coFire buffers — stale co-activations should fade
+  // This means recent co-firing counts more than old co-firing
+  units.forEach(u => {
+    if(u.coFire.size > 0){
+      u.coFire.forEach((v,k)=>{
+        const decayed = v * 0.985;
+        if(decayed < 0.005) u.coFire.delete(k);
+        else u.coFire.set(k, decayed);
+      });
+    }
+  });
+
+  // 9. ATP + SIG → NEW UNIT  [r_grow]
+  // If total ATP and SIG both high, spontaneous unit growth
+  const totalATP = units.reduce((s,u)=>s+u.ATP,0)/n;
+  const totalSIG = units.reduce((s,u)=>s+u.SIG,0)/n;
+  if (totalATP > 0.7 && totalSIG > 0.3 && Math.random() < g.r_grow*0.1 && n < 20) {
+    const angle = Math.random()*Math.PI*2;
+    const r = 30+Math.random()*20;
+    const nu = makeUnit(units.length, Math.cos(angle)*r, Math.sin(angle)*r);
+    nu.ATP = totalATP*0.3; // born with energy from parent
+    units.push(nu);
+    c.nUnits = units.length;
+    // Use some ATP for growth
+    units.forEach(u => u.ATP = Math.max(0, u.ATP-0.05));
+  }
+
+  // 10. THREAT → DAMAGE  [r_dmg]
+  if (c.nearThreat > 0.3) {
+    units.forEach(u => {
+      u.DMG = Math.min(1, u.DMG + c.nearThreat*g.r_dmg*0.1);
+      u.ATP = Math.max(0, u.ATP - u.DMG*0.02); // damage consumes ATP
+    });
+    c.painCooldown = 15;
+  }
+
+  // 11. ATP + DMG → REPAIR  [r_repair]
+  units.forEach(u => {
+    if (u.DMG > 0 && u.ATP > 0.2) {
+      const repaired = Math.min(u.DMG, g.r_repair*0.05);
+      u.DMG -= repaired;
+      u.ATP -= repaired*0.5;
+    }
+    u.DMG *= 0.995; // slow natural recovery
+  });
+
+  // 12. MOTOR OUTPUT — left and right motor units; no built-in turning preference
+  const L = units[MOTOR_L], R = units[MOTOR_R];
+  c.turnSignal  = ((R.SIG+R.ION) - (L.SIG+L.ION))*2;
+  c.speedSignal = ((L.SIG+R.SIG)*0.6 + (L.ION+R.ION)*0.4)/2;
+}
+
+// ── CREATURE UPDATE ──
+function updateCreature(c) {
+  if(!c.alive)return;
+  c.age++; c.reproTimer++;
+
+  // Gather world context
+  let nearFood=0, nearThreat=0, nearShelter=0;
+  const RANGE=160;
+  let foodDir=null, threatDir=null, shelterDir=null;
+  const bearing=o=>Math.atan2(o.y-c.y,o.x-c.x)-c.angle;
+  foods.forEach(f=>{
+    if(!f.alive)return;
+    const d=Math.hypot(f.x-c.x,f.y-c.y);
+    const v=(1-d/RANGE)*(f.energy/90);
+    if(d<RANGE && v>nearFood){nearFood=v;foodDir=bearing(f);}
+  });
+  threats.forEach(t=>{
+    const d=Math.hypot(t.x-c.x,t.y-c.y);
+    if(d<RANGE && 1-d/RANGE>nearThreat){nearThreat=1-d/RANGE;threatDir=bearing(t);}
+  });
+  let inShelter=null;
+  shelters.forEach(s=>{
+    const d=Math.hypot(s.x-c.x,s.y-c.y);
+    if(d<s.r){inShelter=s;}
+    const v=1-d/(s.r*2.5);
+    if(v>nearShelter){nearShelter=v;shelterDir=bearing(s);}
+  });
+  c.foodDir=foodDir; c.threatDir=threatDir; c.shelterDir=shelterDir;
+
+  c.nearFood=nearFood; c.nearThreat=nearThreat; c.nearShelter=nearShelter;
+
+  // Run chemistry
+  runChemistry(c);
+
+  // Movement from chemistry output
+  c.angle += c.turnSignal * 0.12;
+  if(c.painCooldown>0){ c.angle+=(Math.random()-0.5)*0.5; c.painCooldown--; }
+  c.angle += (Math.random()-0.5)*0.05;
+
+  const targetSpeed = 0.5 + Math.max(0,c.speedSignal)*2.0;
+  c.speed += (targetSpeed-c.speed)*0.12;
+  c.speed = Math.max(0.4, Math.min(3.0, c.speed));
+
+  c.x += Math.cos(c.angle)*c.speed;
+  c.y += Math.sin(c.angle)*c.speed;
+  if(c.x<c.r){c.x=c.r;c.angle=Math.PI-c.angle;}
+  if(c.x>WW-c.r){c.x=WW-c.r;c.angle=Math.PI-c.angle;}
+  if(c.y<c.r){c.y=c.r;c.angle=-c.angle;}
+  if(c.y>WH-c.r){c.y=WH-c.r;c.angle=-c.angle;}
+
+  // Energy = total ATP across all units
+  const totalATP = c.units.reduce((s,u)=>s+u.ATP,0)/c.units.length;
+
+  // Eat food — competition applies here
+  // Complex creatures (higher netScore) eat faster — metabolic efficiency advantage
+  // netScore 0.0 → ×1.0 (baseline), netScore 1.0 → up to ×1.6 at high popComplexity
+  foods.forEach(f=>{
+    if(!f.alive)return;
+    if(Math.hypot(f.x-c.x,f.y-c.y)<c.r+f.r+2){
+      // r_eat sets digestion efficiency (saturating); it also has an upkeep cost below
+      const gain = (f.energy / 130) * 1.8 * c.genome.r_eat / (c.genome.r_eat + 0.1);
+      const score = c.netScore || 0;
+      const compMult = CONFIG.COMPLEXITY_BONUS ? 1.0 + score * 0.6 * popComplexity : 1.0;
+      c.units.forEach(u => u.ATP = Math.min(1, u.ATP + gain * compMult));
+      f.alive=false;
+      spawnFX(f.x,f.y,FOODS[f.type].col,5);
+      targetedReward(c, gain * compMult * 0.4, true);
+    }
+  });
+
+  // Threat damage — negative neuromodulation (aversive signal)
+  threats.forEach(t=>{
+    if(Math.hypot(t.x-c.x,t.y-c.y)<c.r+t.r){
+      const dmg=isNight?5:3;
+      c.units.forEach(u=>{ u.ATP=Math.max(0,u.ATP-dmg*0.015); });
+      c.painCooldown=15;
+      spawnFX(c.x,c.y,'#ff4444',4);
+      // Negative reward — weaken the causal path that led here
+      targetedReward(c, -dmg * 0.015, false);
+    }
+  });
+
+  // Drain: ~500 ticks to die without food at rest
+  let drain = (0.0007 + c.speed*0.0001) * DRAIN_MULT * (0.8 + 1.6*c.genome.r_eat);
+  if(isNight) drain *= 1.25;
+  if(seasonIndex===3) drain *= 1.35;
+  if(inShelter) drain *= SHELTERS[inShelter.type].drain;
+  c.units.forEach(u => u.ATP = Math.max(0, u.ATP - drain));
+
+  // Trail
+  if(c.age%3===0){ c.trail.push({x:c.x,y:c.y}); if(c.trail.length>25)c.trail.shift(); }
+
+  // Reproduce: need high sustained ATP
+  const repATP = c.units.reduce((s,u)=>s+u.ATP,0)/c.units.length;
+  if(repATP>0.80 && c.reproTimer>350 && c.age>250){
+    c.reproTimer=0;
+    c.units.forEach(u=>u.ATP=Math.max(0,u.ATP-0.35)); // reproduction costs energy
+    doReproduce(c);
+  }
+
+  // Feature detection
+  c.featTimer++;
+  if(c.featTimer>100 && c.age>400){
+    c.featTimer=0;
+    c.features=detectFeatures(c);
+    recordNull(c);
+    checkMilestones(c);
+  }
+
+  // Death: average ATP depleted
+  const avgATP = c.units.reduce((s,u)=>s+u.ATP,0)/c.units.length;
+  if(avgATP < 0.01){
+    c.alive=false; c.deathAge=c.age;
+    totalDeaths++; bestSurvival=Math.max(bestSurvival,c.age);
+    survivalHistory.push(c.age);
+    if(survivalHistory.length>60)survivalHistory.shift();
+    spawnFX(c.x,c.y,'#ffffff',8);
+  }
+}
+
+function doReproduce(parent){
+  if(creatures.filter(c=>c.alive).length>=MAX_POP)return;
+  const pg = {...parent.genome, _lineage:parent.lineage};
+  const pb = parent.bonds.map(b=>({...b}));
+  // Scatter offspring — biology not geography is inherited
+  const child=makeCreature(
+    60 + Math.random()*(WW-120),
+    60 + Math.random()*(WH-120),
+    pg, pb, generation
+  );
+  creatures.push(child); totalBorn++;
+}
+
+// ── THREE-FACTOR NEUROMODULATORY REWARD ──
+// Implements dopamine-like targeted reinforcement learning.
+// Only bonds in the causal signal chain from active units to motor units
+// are strengthened/weakened. Bonds not in this chain are unaffected.
+//
+// Three factors required for a bond to be reinforced:
+//   1. Pre-synaptic unit was recently active (SIG > threshold)
+//   2. Post-synaptic unit received signal (ION > threshold)
+//   3. Neuromodulatory signal arrived (food eaten = positive, threat = negative)
+//
+// This mirrors how dopamine targets VTA projections in real brains —
+// not a global broadcast but a targeted pathway signal.
+function targetedReward(c, delta, isPositive) {
+  const units = c.units;
+  const bonds = c.bonds;
+  const n = units.length;
+  if (bonds.length === 0) return;
+
+  const SIG_THRESH = 0.08;
+  const ION_THRESH = 0.15;
+  const motorIds = new Set([MOTOR_L, MOTOR_R]);
+
+  // Step 1: Find all currently active units (pre-synaptic candidates)
+  const activeUnits = new Set(
+    units.map((u,i)=>({u,i}))
+         .filter(({u})=>u.SIG>SIG_THRESH||u.ION>ION_THRESH)
+         .map(({i})=>i)
+  );
+
+  if (activeUnits.size === 0) return;
+
+  // Step 2: Trace causal chains from active units toward motor units
+  // A bond is "causal" if it lies on a path from an active unit to a motor unit
+  // This is the key difference from broad reward — we only mark the relevant path
+  const causalBonds = new Set();
+
+  function tracePath(fromId, depth) {
+    if (depth > 6) return false;
+    if (motorIds.has(fromId)) return true;
+    let foundPath = false;
+    bonds.forEach((b, bi) => {
+      if (b.srcId === fromId && b.strength > 0.05) {
+        if (tracePath(b.dstId, depth + 1)) {
+          causalBonds.add(bi);
+          foundPath = true;
+        }
+      }
+    });
+    return foundPath;
+  }
+
+  activeUnits.forEach(uid => tracePath(uid, 0));
+
+  // Step 3: Strengthen only causal bonds (three-factor rule)
+  // Non-causal bonds are completely unaffected — this is the critical difference
+  if (causalBonds.size === 0) {
+    // No causal path found — apply very weak diffuse signal as fallback
+    // (represents background neuromodulation with no specific target)
+    bonds.forEach(b => {
+      if (units[b.srcId]?.SIG > SIG_THRESH) {
+        b.strength = Math.max(0.001, Math.min(1, b.strength + delta * 0.02));
+      }
+    });
+    return;
+  }
+
+  causalBonds.forEach(bi => {
+    const b = bonds[bi];
+    if (!b) return;
+    const change = delta * 0.12; // stronger signal on causal path
+    b.strength = Math.max(0.001, Math.min(1, b.strength + change));
+    b.age += isPositive ? 1 : 0; // positive reward also ages bond (consolidation)
+  });
+
+  // Step 4: Slight competitive depression of non-causal active bonds
+  // (lateral inhibition equivalent — active but non-rewarded paths weaken slightly)
+  // This is how the brain prunes irrelevant associations
+  if (isPositive) {
+    bonds.forEach((b, bi) => {
+      if (!causalBonds.has(bi) && units[b.srcId]?.SIG > SIG_THRESH) {
+        b.strength = Math.max(0.001, b.strength * 0.998);
+      }
+    });
+  }
+}
+
+// ── NULL MODEL ──
+// Same units, same number of bonds, same strengths and ages, random endpoints.
+// Uses its own random stream so that measuring never changes the simulation.
+const NULL_SAMPLES=100;
+const WIRING_FEATURES=['signalPath','feedbackLoop','motorUnit','interneuron','centralHub']; // detectorUnit ignores wiring
+let nullStats, nullState;
+function resetNullStats(){
+  nullState=CONFIG.SEED*7919+1;
+  nullStats={checks:0,observed:{},expected:{}};
+  WIRING_FEATURES.forEach(k=>{nullStats.observed[k]=0;nullStats.expected[k]=0;});
+}
+function nullRand(){
+  nullState=(Math.imul(nullState,1664525)+1013904223)>>>0;
+  return nullState/4294967296;
+}
+function rewire(bonds,n){
+  const used=new Set();
+  return bonds.map(b=>{
+    let s,d;
+    for(let tries=0;tries<50;tries++){
+      s=Math.floor(nullRand()*n); d=Math.floor(nullRand()*n);
+      if(s!==d && !used.has(s+'>'+d) && !used.has(d+'>'+s))break;   // no two-way pairs, as in the sim
+    }
+    used.add(s+'>'+d);
+    return {...b,srcId:s,dstId:d};
+  });
+}
+function recordNull(c){
+  if(c.age<400||c.units.length<4||c.bonds.length<3)return;
+  nullStats.checks++;
+  WIRING_FEATURES.forEach(k=>{if(c.features[k])nullStats.observed[k]++;});
+  for(let i=0;i<NULL_SAMPLES;i++){
+    const f=detectFeatures({...c,bonds:rewire(c.bonds,c.units.length)});
+    WIRING_FEATURES.forEach(k=>{if(f[k])nullStats.expected[k]+=1/NULL_SAMPLES;});
+  }
+}
+
+// ── FEATURE DETECTION ──
+// These should NOT emerge in early generations.
+// Requirements are intentionally strict — features must be genuinely structural.
+function detectFeatures(c){
+  const f={signalPath:false,feedbackLoop:false,detectorUnit:false,motorUnit:false,interneuron:false,centralHub:false};
+  const units=c.units, bonds=c.bonds, n=units.length;
+
+  // Minimum age and complexity before anything can be detected
+  if(c.age < 400 || n < 4 || bonds.length < 3) return f;
+
+  // DETECTOR UNIT: cell consistently driven by EXTERNAL signals more than internal
+  // Requires: extHits > 40% of age (really consistently hit from outside)
+  // AND extHits/fireCount ratio is high (external signal is primary driver)
+  const detectors=units.filter(u=>
+    u.age > 400 &&
+    u.extHits > u.age * 0.40 &&   // hit externally 40% of ticks
+    u.extHits > 150 &&             // absolute minimum hits
+    u.fireCount > 80 &&            // actually fires regularly
+    u.fireCount < u.age * 0.6      // but not just always on (that's noise)
+  );
+  f.detectorUnit = detectors.length > 0;
+
+  // MOTOR UNIT: last 2 units specialised for output
+  // Requires: high output count, strong bonds going out, low receive from external
+  const motorUnits=[units[MOTOR_L],units[MOTOR_R]];
+  f.motorUnit = motorUnits.some(mu=>
+    mu.age > 400 &&
+    mu.fireCount > 150 &&
+    mu.outputCount > 100 &&
+    mu.extHits < mu.age * 0.15 &&   // mostly internally driven, not external
+    bonds.some(b=>b.srcId===mu.id && b.strength>0.4 && b.age>80)
+  );
+
+  // INTERNEURON: purely internal relay - receives AND sends, minimal external contact
+  f.interneuron = units.some(u=>
+    u.age > 400 &&
+    u.receiveCount > 100 &&
+    u.fireCount > 100 &&
+    u.extHits < u.age * 0.05 &&    // barely touched by external signals
+    bonds.filter(b=>b.dstId===u.id&&b.strength>0.3).length >= 2 &&  // 2+ strong inputs
+    bonds.filter(b=>b.srcId===u.id&&b.strength>0.3).length >= 1     // 1+ strong outputs
+  );
+
+  // SIGNAL PATH: proven chain from detector through to motor
+  // Requires all three types to already exist
+  if(f.detectorUnit && f.motorUnit){
+    const motorIds=new Set(motorUnits.map(m=>m.id));
+    const detIds=new Set(detectors.map(d=>d.id));
+    let frontier=[...detIds], visited=new Set(frontier), found=false;
+    for(let d=0;d<6&&!found;d++){
+      const next=[];
+      frontier.forEach(cid=>{
+        bonds.forEach(b=>{
+          if(b.srcId===cid && !visited.has(b.dstId) && b.strength>0.3 && b.age>50){
+            if(motorIds.has(b.dstId)) found=true;
+            next.push(b.dstId); visited.add(b.dstId);
+          }
+        });
+      });
+      frontier=next;
+    }
+    f.signalPath = found;
+  }
+
+  // FEEDBACK LOOP: self-sustaining cycle of strong, mature bonds
+  const matureBonds=bonds.filter(b=>b.strength>0.35&&b.age>100);
+  f.feedbackLoop = matureBonds.length>=3 && hasCycle(matureBonds,n);
+
+  // CENTRAL HUB: one unit at the centre of many strong mature connections
+  const cc=new Array(n).fill(0);
+  bonds.forEach(b=>{
+    if(b.strength>0.3&&b.age>60){
+      cc[b.srcId]=(cc[b.srcId]||0)+1;
+      cc[b.dstId]=(cc[b.dstId]||0)+1;
+    }
+  });
+  f.centralHub = units.some((u,i)=>
+    cc[i]>=5 &&                           // 5+ strong mature connections
+    u.age>400 &&
+    (u.fireCount+u.receiveCount)>300 &&   // heavily trafficked
+    u.extHits < u.age*0.1                 // not just an external sensor
+  );
+
+  return f;
+}
+
+function hasCycle(bonds,n){
+  const adj=new Map();
+  bonds.forEach(b=>{if(!adj.has(b.srcId))adj.set(b.srcId,[]);adj.get(b.srcId).push(b.dstId);});
+  const vis=new Set(),rec=new Set();
+  function dfs(v){
+    vis.add(v);rec.add(v);
+    for(const nb of(adj.get(v)||[])){if(!vis.has(nb)&&dfs(nb))return true;if(rec.has(nb))return true;}
+    rec.delete(v);return false;
+  }
+  for(let i=0;i<n;i++)if(!vis.has(i)&&dfs(i))return true;
+  return false;
+}
+
+// ── MILESTONES ──
+const popFeatures={signalPath:null,feedbackLoop:null,detectorUnit:null,motorUnit:null,interneuron:null,centralHub:null};
+function checkMilestones(c){
+  const f=c.features;
+  [['signalPath',f.signalPath,'⚡ SIGNAL PATH FORMED'],
+   ['feedbackLoop',f.feedbackLoop,'🔄 FEEDBACK LOOP EMERGED'],
+   ['detectorUnit',f.detectorUnit,'👁 DETECTOR UNIT EVOLVED'],
+   ['motorUnit',f.motorUnit,'⚙ MOTOR UNIT SPECIALISED'],
+   ['interneuron',f.interneuron,'🔗 INTERNEURON EMERGED'],
+   ['centralHub',f.centralHub,'🧠 CENTRAL HUB FORMING'],
+  ].forEach(([key,val,msg])=>{
+    if(val&&popFeatures[key]===null){
+      popFeatures[key]=tick;
+      popFeatureGen[key]=generation;
+      globalMilestones.push({tick,msg,gen:generation});
+      showEvent(msg); showMilestone(msg);
+    }
+  });
+}
+
+// ── COMPETITION SYSTEM ──
+// Resources are contested. Network complexity confers advantage.
+// As population complexity rises, competition pressure increases.
+// This creates an evolutionary arms race — you must improve or be outcompeted.
+
+// Spatial food grid for local depletion tracking
+// World divided into cells — complex creatures deplete food faster in their cells
+let foodGrid = null; // initialised on first use
+const GRID_CELL = 80; // pixels per grid cell
+
+function initFoodGrid() {
+  const cols = Math.ceil(WW / GRID_CELL);
+  const rows = Math.ceil(WH / GRID_CELL);
+  foodGrid = { cols, rows, pressure: new Float32Array(cols * rows) };
+}
+
+function gridIdx(x, y) {
+  const col = Math.floor(Math.max(0, Math.min(x, WW-1)) / GRID_CELL);
+  const row = Math.floor(Math.max(0, Math.min(y, WH-1)) / GRID_CELL);
+  return row * foodGrid.cols + col;
+}
+
+// Network complexity score — how developed is this creature's network
+// Returns 0.0 (no network) to 1.0 (fully developed)
+// Based on: bond count × avg strength × unit count × feature count
+function getNetScore(c) {
+  if (!c.alive) return 0;
+  const n = c.units.length;
+  const bonds = c.bonds;
+  if (bonds.length === 0) return 0;
+  const avgStrength = bonds.reduce((s,b)=>s+b.strength,0) / bonds.length;
+  const bondDensity = Math.min(1, bonds.length / (n * 3));
+  const unitFactor = Math.min(1, n / 15);
+  const featCount = Object.values(c.features).filter(Boolean).length;
+  const featFactor = featCount / 6;
+  // Weighted combination — bonds matter most
+  return Math.min(1, bondDensity*0.5 + avgStrength*0.25 + unitFactor*0.15 + featFactor*0.1);
+}
+
+// Population average complexity — rises over generations
+// Used to scale competition pressure
+let popComplexity = 0; // 0-1, updated each generation
+
+function updatePopComplexity() {
+  const alive = creatures.filter(c=>c.alive);
+  if (!alive.length) return;
+  const avg = alive.reduce((s,c)=>s+getNetScore(c),0) / alive.length;
+  // Slow moving average — complexity pressure builds gradually
+  popComplexity += (avg - popComplexity) * 0.01;
+  popComplexity = Math.max(0, Math.min(1, popComplexity));
+}
+
+// Apply local food pressure from a creature's presence
+// Complex creatures deplete their territory faster
+function applyFoodPressure(c) {
+  if (!foodGrid) return;
+  const score = c.netScore || 0;
+  if (score < 0.15) return; // only creatures with real networks affect territory
+  const idx = gridIdx(c.x, c.y);
+  foodGrid.pressure[idx] = Math.min(1, foodGrid.pressure[idx] + score * 0.002);
+}
+
+// Decay food pressure over time — territory isn't permanent
+function decayFoodPressure() {
+  if (!foodGrid) return;
+  for (let i = 0; i < foodGrid.pressure.length; i++) {
+    foodGrid.pressure[i] *= 0.9995; // very slow decay
+  }
+}
+
+// Get food respawn modifier for a grid cell
+// High pressure = slower food respawn = contested territory
+function getFoodRespawnMod(x, y) {
+  if (!foodGrid) return 1.0;
+  const idx = gridIdx(x, y);
+  const pressure = foodGrid.pressure[idx];
+  // Baseline suppression scales with population complexity
+  // Early game: no effect. Late game with high complexity: up to 60% reduction
+  const pressureEffect = pressure * popComplexity * 0.6;
+  return Math.max(0.3, 1.0 - pressureEffect);
+}
+
+// Tick the competition system
+function tickCompetition() {
+  if (!foodGrid) initFoodGrid();
+  decayFoodPressure();
+  // Update each creature's complexity score and apply territorial pressure
+  creatures.filter(c=>c.alive).forEach(c => {
+    c.netScore = getNetScore(c);
+    applyFoodPressure(c);
+  });
+  // Update population complexity every 100 ticks
+  if (tick % 100 === 0) updatePopComplexity();
+}
+let foods=[],threats=[],shelters=[],creatures=[],particles=[];
+let selectedCreature=null;
+let generation=0,totalDeaths=0,totalBorn=0,bestSurvival=0;
+let generationHistory=[],globalMilestones=[],survivalHistory=[];
+let tick=0,running=true,speedMult=5;
+let dayPhase=0,isNight=false,seasonIndex=0,seasonTick=0;
+
+// ── ENVIRONMENTAL & MUTATION EVENTS ──
+// Generation-scale timings. Avg generation ~400 ticks.
+// Env events: every 60-180 generations = 24k-72k ticks
+// Mut events: every 100-300 generations = 40k-120k ticks
+// Durations: 20-80 generations = 8k-32k ticks
+let nextEnvEvent   = 20000 + Math.floor(Math.random()*30000);
+let nextMutEvent   = 35000 + Math.floor(Math.random()*50000);
+let activeEnvEvent = null;
+
+const ENV_EVENTS = [
+  // Bad
+  { type:'famine',      label:'☠ FAMINE',         col:'#ff6644', description:'Food sources collapse. Only scraps remain.',
+    apply: ()=>{ FOOD_MULT=0.12; }, revert: ()=>{ FOOD_MULT=1.0; }, duration:()=>12000+Math.random()*12000 },
+  { type:'drought',     label:'🌵 DROUGHT',        col:'#f0c040', description:'Water scarce. Energy drain increases sharply.',
+    apply: ()=>{ DRAIN_MULT=2.5; }, revert: ()=>{ DRAIN_MULT=1.0; }, duration:()=>10000+Math.random()*10000 },
+  { type:'predators',   label:'🔴 PREDATOR SURGE', col:'#ff4444', description:'Threat population surges. Danger everywhere.',
+    apply: ()=>{ for(let i=0;i<6;i++)spawnThreat(); }, revert: ()=>{ threats=threats.slice(0,6); }, duration:()=>15000+Math.random()*15000 },
+  { type:'winter',      label:'❄ HARSH WINTER',    col:'#6699cc', description:'Extreme cold. Most food buried. Long nights.',
+    apply: ()=>{ seasonIndex=3; DRAIN_MULT=1.8; FOOD_MULT=0.15; }, revert: ()=>{ DRAIN_MULT=1.0; FOOD_MULT=1.0; }, duration:()=>18000+Math.random()*12000 },
+  { type:'disease',     label:'🦠 DISEASE',         col:'#b06aff', description:'Pathogen spreads. Bonds randomly dissolve.',
+    apply: ()=>{ DISEASE_ACTIVE=true; }, revert: ()=>{ DISEASE_ACTIVE=false; }, duration:()=>8000+Math.random()*8000 },
+  // Good
+  { type:'abundance',   label:'🌿 ABUNDANCE',       col:'#44cc44', description:'Food blooms everywhere. Population can grow.',
+    apply: ()=>{ FOOD_MULT=3.0; }, revert: ()=>{ FOOD_MULT=1.0; }, duration:()=>10000+Math.random()*8000 },
+  { type:'warmth',      label:'☀ WARM PERIOD',      col:'#ffd060', description:'Mild conditions. Energy drain reduced.',
+    apply: ()=>{ DRAIN_MULT=0.45; }, revert: ()=>{ DRAIN_MULT=1.0; }, duration:()=>12000+Math.random()*8000 },
+  { type:'migration',   label:'🌊 MIGRATION WAVE',  col:'#00cfff', description:'New creatures arrive with different genomes.',
+    apply: ()=>{ injectMigrants(); }, revert: ()=>{}, duration:()=>1 },
+];
+
+const MUTATION_EVENTS = [
+  { type:'radiation',   label:'☢ RADIATION BURST',  col:'#b8ff57', description:'Cosmic radiation. High mutation rate for all survivors.',
+    apply: ()=>{ MUTATION_MULT=8.0; }, revert: ()=>{ MUTATION_MULT=1.0; }, duration:()=>5000+Math.random()*8000 },
+  { type:'duplication', label:'🧬 GENE DUPLICATION', col:'#ff9f00', description:'Random creatures gain duplicate genes — some beneficial.',
+    apply: ()=>{ geneDuplication(); }, revert: ()=>{}, duration:()=>1 },
+  { type:'deletion',    label:'✂ GENE DELETION',     col:'#ff5577', description:'A reaction rate is wiped in part of the population.',
+    apply: ()=>{ geneDeletion(); }, revert: ()=>{}, duration:()=>1 },
+  { type:'horizontal',  label:'↔ GENE TRANSFER',     col:'#00ffaa', description:'Genes swap between unrelated lineages.',
+    apply: ()=>{ horizontalTransfer(); }, revert: ()=>{}, duration:()=>1 },
+  { type:'bottleneck',  label:'⚡ BOTTLENECK',        col:'#ffffff', description:'Only the fittest 20% survive. Severe selection.',
+    apply: ()=>{ populationBottleneck(); }, revert: ()=>{}, duration:()=>1 },
+];
+
+// Global modifiers
+let FOOD_MULT    = 1.0;
+let DRAIN_MULT   = 1.0;
+let MUTATION_MULT= 1.0;
+let DISEASE_ACTIVE = false;
+
+function spawnThreat(){
+  const e=Math.floor(Math.random()*4);
+  let x,y;
+  if(e===0){x=Math.random()*WW;y=0;}else if(e===1){x=WW;y=Math.random()*WH;}
+  else if(e===2){x=Math.random()*WW;y=WH;}else{x=0;y=Math.random()*WH;}
+  threats.push({x,y,angle:Math.random()*Math.PI*2,r:11,speed:0.5+Math.random()*0.4});
+}
+
+function injectMigrants(){
+  const n = 4 + Math.floor(Math.random()*4);
+  for(let i=0;i<n;i++){
+    const c=makeCreature(
+      60+Math.random()*(WW-120),
+      60+Math.random()*(WH-120),
+      null,null,generation
+    );
+    c.hue=(c.hue+120)%360;
+    c.color=`hsl(${c.hue},65%,65%)`;
+    creatures.push(c);totalBorn++;
+  }
+}
+
+function geneDuplication(){
+  // Random creatures get one rate doubled (capped at 0.99)
+  const alive=creatures.filter(c=>c.alive);
+  alive.forEach(c=>{
+    if(Math.random()<0.4){
+      const gene=GENE_NAMES[Math.floor(Math.random()*GENE_NAMES.length)];
+      c.genome[gene]=Math.min(0.99,c.genome[gene]*2);
+    }
+  });
+}
+
+function geneDeletion(){
+  // One rate near-zeroed in 30% of population
+  const gene=GENE_NAMES[Math.floor(Math.random()*GENE_NAMES.length)];
+  const alive=creatures.filter(c=>c.alive);
+  alive.forEach(c=>{
+    if(Math.random()<0.3) c.genome[gene]=Math.max(0.001,c.genome[gene]*0.1);
+  });
+}
+
+function horizontalTransfer(){
+  // Swap one gene between random pairs of creatures
+  const alive=creatures.filter(c=>c.alive);
+  for(let i=0;i<Math.floor(alive.length/2);i++){
+    const a=alive[Math.floor(Math.random()*alive.length)];
+    const b=alive[Math.floor(Math.random()*alive.length)];
+    if(a===b)continue;
+    const gene=GENE_NAMES[Math.floor(Math.random()*GENE_NAMES.length)];
+    const tmp=a.genome[gene];
+    a.genome[gene]=b.genome[gene];
+    b.genome[gene]=tmp;
+  }
+}
+
+function populationBottleneck(){
+  // Kill 80% of population — only fittest survive
+  const alive=creatures.filter(c=>c.alive);
+  const sorted=alive.sort((a,b)=>{
+    const aATP=a.units.reduce((s,u)=>s+u.ATP,0)/a.units.length;
+    const bATP=b.units.reduce((s,u)=>s+u.ATP,0)/b.units.length;
+    return bATP-aATP;
+  });
+  const keep=Math.max(3,Math.floor(sorted.length*0.2));
+  sorted.slice(keep).forEach(c=>{ c.alive=false; c.deathAge=c.age; totalDeaths++; });
+}
+
+function triggerEnvEvent(){
+  // Pick random event weighted toward bad ones (65% bad, 35% good)
+  const bad=ENV_EVENTS.filter((_,i)=>i<5);
+  const good=ENV_EVENTS.filter((_,i)=>i>=5);
+  const pool=Math.random()<0.65?bad:good;
+  const ev=pool[Math.floor(Math.random()*pool.length)];
+  if(activeEnvEvent) activeEnvEvent.revert();  // never leave an old effect switched on
+  const duration=ev.duration();
+  activeEnvEvent={...ev, ticksLeft:duration};
+  ev.apply();
+  showEvent(ev.label+' — '+ev.description);
+  showMilestone(ev.label);
+  globalMilestones.push({tick,msg:ev.label,gen:generation,col:ev.col});
+  nextEnvEvent=tick+24000+Math.floor(Math.random()*48000);
+}
+
+function triggerMutEvent(){
+  const ev=MUTATION_EVENTS[Math.floor(Math.random()*MUTATION_EVENTS.length)];
+  const duration=ev.duration();
+  ev.apply();
+  // Radiation is sustained — track tick-by-tick like env events
+  if(duration>1 && ev.type==='radiation'){
+    activeRadiation={...ev, ticksLeft:duration};
+  }
+  showEvent(ev.label+' — '+ev.description);
+  showMilestone(ev.label);
+  globalMilestones.push({tick,msg:ev.label,gen:generation,col:ev.col});
+  nextMutEvent=tick+40000+Math.floor(Math.random()*80000);
+}
+
+let activeRadiation=null;
+
+function tickEvents(){
+  if(tick>=nextEnvEvent) triggerEnvEvent();
+  if(tick>=nextMutEvent) triggerMutEvent();
+
+  // Tick down active env event
+  if(activeEnvEvent){
+    activeEnvEvent.ticksLeft--;
+    if(activeEnvEvent.ticksLeft<=0){
+      activeEnvEvent.revert();
+      showEvent('✓ '+activeEnvEvent.label+' — conditions normalising');
+      activeEnvEvent=null;
+    }
+  }
+
+  // Tick down radiation
+  if(activeRadiation){
+    activeRadiation.ticksLeft--;
+    if(activeRadiation.ticksLeft<=0){
+      MUTATION_MULT=1.0;
+      showEvent('✓ ☢ RADIATION — mutation rate returning to normal');
+      activeRadiation=null;
+    }
+  }
+
+  // Disease: randomly dissolve bonds
+  if(DISEASE_ACTIVE){
+    creatures.filter(c=>c.alive).forEach(c=>{
+      if(Math.random()<0.002&&c.bonds.length>0){
+        const idx=Math.floor(Math.random()*c.bonds.length);
+        c.bonds.splice(idx,1);
+      }
+    });
+  }
+}
+
+// ── MAIN TICK ──
+function worldTick(){
+  tick++; seasonTick++;
+  if(seasonTick>=SEASON_LEN){seasonTick=0;seasonIndex=(seasonIndex+1)%4;showEvent(SEASONS[seasonIndex]+' BEGINS');}
+
+  // Environmental and mutation events
+  tickEvents();
+
+  // Competition system — complexity scores, territorial pressure, local depletion
+  tickCompetition();
+
+  dayPhase=(tick%DAY_LEN)/DAY_LEN;
+  isNight=dayPhase>0.5;
+  document.getElementById('nightLayer').style.opacity=isNight?Math.sin((dayPhase-0.5)*Math.PI*2)*0.55:0;
+  document.getElementById('timeLabel').textContent=isNight?'🌙 NIGHT':'☀ DAY';
+  document.getElementById('seasonBadge').textContent=SEASONS[seasonIndex];
+  document.getElementById('seasonBadge').style.color=SEASON_COLS[seasonIndex];
+
+  // Threats
+  const ts=(seasonIndex>=2)?1.3:1.0;
+  threats.forEach((t,ti)=>{
+    t.angle+=(Math.random()-0.5)*0.2;
+    t.x+=Math.cos(t.angle)*t.speed*ts; t.y+=Math.sin(t.angle)*t.speed*ts;
+    if(t.x<t.r||t.x>WW-t.r)t.angle=Math.PI-t.angle;
+    if(t.y<t.r||t.y>WH-t.r)t.angle=-t.angle;
+    t.x=Math.max(t.r,Math.min(WW-t.r,t.x)); t.y=Math.max(t.r,Math.min(WH-t.r,t.y));
+    threats.forEach((o,oi)=>{if(oi===ti)return;const dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy);if(d<65&&d>0){const p=(65-d)/65*0.8;t.x+=dx/d*p;t.y+=dy/d*p;}});
+  });
+
+  // Food respawn — local depletion applies based on territorial pressure
+  // Complex creatures deplete their territory, forcing simple ones to margins
+  foods.forEach(f=>{ if(f.alive){ f.life-=1; if(f.life<=0) f.alive=false; } });
+  foods=foods.filter(f=>f.alive);
+  for(let ti=0;ti<4;ti++){
+    const target=Math.round(FOODS[ti].base*FOOD_SEASON[ti][seasonIndex]*FOOD_MULT);
+    const current=foods.filter(f=>f.type===ti).length;
+    for(let i=0;i<target-current;i++){
+      if(Math.random()<0.6){
+        const COLS=4, ROWS=4;
+        const col=Math.floor(Math.random()*COLS);
+        const row=Math.floor(Math.random()*ROWS);
+        const zoneW=(WW-40)/COLS;
+        const zoneH=(WH-40)/ROWS;
+        const fx=20 + col*zoneW + Math.random()*zoneW;
+        const fy=20 + row*zoneH + Math.random()*zoneH;
+        // Apply local depletion — contested territory spawns less food
+        const respawnMod = getFoodRespawnMod(fx, fy);
+        if(Math.random() < respawnMod){
+          foods.push({type:ti,col:FOODS[ti].col,energy:FOODS[ti].energy,
+            x:Math.max(20,Math.min(WW-20,fx)),
+            y:Math.max(20,Math.min(WH-20,fy)),
+            r:FOODS[ti].r, alive:true,
+            life: 3000+Math.random()*4000
+          });
+        }
+      }
+    }
+  }
+
+  // Creatures
+  creatures.filter(c=>c.alive).forEach(updateCreature);
+  if(creatures.length>140)creatures=creatures.filter(c=>c.alive);
+
+  // Respawn generation
+  const alive=creatures.filter(c=>c.alive);
+  if(alive.length===0){
+    const sorted=[...cohort].sort((a,b)=>b.deathAge-a.deathAge);
+    const best=sorted[0];
+    const avgS=sorted.length?Math.round(sorted.reduce((s,c)=>s+c.deathAge,0)/sorted.length):0;
+    const genomeAvg = {};
+    if (sorted.length > 0) {
+      GENE_NAMES.forEach(name=>{
+        genomeAvg[name] = sorted.reduce((s,c)=>s+(c.genome[name]||0),0)/sorted.length;
+      });
+    }
+    const avgBonds = sorted.length ? sorted.reduce((s,c)=>s+c.bonds.length,0)/sorted.length : 0;
+    generationHistory.push({gen:generation,avgSurvival:avgS,genomeAvg,popComplexity,avgBonds});
+    generation++;
+    const hasParent=best&&best.deathAge>40;
+    cohort=[];
+    // Tournament selection: best of 3 random members of the last generation
+    const pick=()=>{let w=null;for(let k=0;k<3;k++){const x=sorted[Math.floor(Math.random()*sorted.length)];if(!w||x.deathAge>w.deathAge)w=x;}return w;};
+    for(let i=0;i<INIT_POP;i++){
+      // Always scatter across full map — lineage just means inherited genome not position
+      const px = 60 + Math.random()*(WW-120);
+      const py = 60 + Math.random()*(WH-120);
+      const par=hasParent?pick():null;
+      const pg=par?{...par.genome,_lineage:par.lineage}:null;
+      const pb=par?par.bonds.map(b=>({...b})):null;
+      const child=makeCreature(px, py, pg, pb, generation);
+      creatures.push(child);totalBorn++;
+    }
+    showEvent('GEN '+generation+(hasParent?' — evolved':' — from scratch'));
+  }
+
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life-=0.07;p.vx*=0.9;p.vy*=0.9;});
+  particles=particles.filter(p=>p.life>0);
+
+  if(!selectedCreature||!selectedCreature.alive)selectedCreature=creatures.find(c=>c.alive)||null;
+  updateHUD();
+}
+
+function spawnFX(x,y,col,n){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()*2-1)*1.8,vy:(Math.random()*2-1)*1.8,life:1,col});}
+
+function updateHUD(){
+  const alive=creatures.filter(c=>c.alive);
+  document.getElementById('aliveCount').textContent=alive.length;
+  document.getElementById('bestTime').textContent=bestSurvival;
+  document.getElementById('genNum').textContent=generation;
+  const popEl=document.getElementById('popNum'); if(popEl) popEl.textContent=alive.length;
+  document.getElementById('tickNum').textContent=tick;
+  document.getElementById('seasonLabel').textContent=SEASONS[seasonIndex];
+  // Competition metric in world badge
+  const avgScore = alive.length ? (alive.reduce((s,c)=>s+(c.netScore||0),0)/alive.length) : 0;
+  document.getElementById('aliveCount').textContent = alive.length +
+    (popComplexity>0.05 ? ' ⚔' : '');
+}
+
+let efTimer=null;
+function showEvent(msg){const el=document.getElementById('eventFlash');el.textContent=msg;el.classList.add('show');if(efTimer)clearTimeout(efTimer);efTimer=setTimeout(()=>el.classList.remove('show'),2800);}
+let msTimer=null;
+function showMilestone(msg){const el=document.getElementById('milestoneBadge');el.textContent=msg;el.style.display='block';if(msTimer)clearTimeout(msTimer);msTimer=setTimeout(()=>el.style.display='none',5000);}
+
+// ── WORLD DRAW ──
+function drawWorld(){
+  wCtx.clearRect(0,0,WW,WH);
+  const bg=wCtx.createRadialGradient(WW/2,WH/2,0,WW/2,WH/2,Math.max(WW,WH)*0.7);
+  bg.addColorStop(0,'#172b1e');bg.addColorStop(0.6,'#111f17');bg.addColorStop(1,'#0b1610');
+  wCtx.fillStyle=bg;wCtx.fillRect(0,0,WW,WH);
+  for(let i=0;i<6;i++){const tx=Math.sin(i*2.1)*WW*0.38+WW/2,ty=Math.cos(i*1.7)*WH*0.38+WH/2;const g=wCtx.createRadialGradient(tx,ty,0,tx,ty,90+i*18);g.addColorStop(0,'rgba(28,75,38,0.14)');g.addColorStop(1,'transparent');wCtx.fillStyle=g;wCtx.fillRect(0,0,WW,WH);}
+  wCtx.fillStyle='rgba(40,90,55,0.15)';
+  for(let x=0;x<WW;x+=34)for(let y=0;y<WH;y+=34){wCtx.beginPath();wCtx.arc(x,y,0.8,0,Math.PI*2);wCtx.fill();}
+
+  // Territorial pressure heatmap — only visible when competition is meaningful
+  if(foodGrid && popComplexity > 0.08){
+    const alpha = (popComplexity - 0.08) * 0.25;
+    for(let row=0;row<foodGrid.rows;row++){
+      for(let col=0;col<foodGrid.cols;col++){
+        const p=foodGrid.pressure[row*foodGrid.cols+col];
+        if(p<0.15)continue; // higher threshold — only show real pressure
+        wCtx.fillStyle=`rgba(255,60,30,${p*alpha})`;
+        wCtx.fillRect(col*GRID_CELL, row*GRID_CELL, GRID_CELL, GRID_CELL);
+      }
+    }
+  }
+
+  shelters.forEach(s=>{
+    const st=SHELTERS[s.type];
+    const g1=wCtx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r*2.2);g1.addColorStop(0,hexRgba(st.col,0.18));g1.addColorStop(1,'transparent');
+    wCtx.beginPath();wCtx.arc(s.x,s.y,s.r*2.2,0,Math.PI*2);wCtx.fillStyle=g1;wCtx.fill();
+    const g2=wCtx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r);g2.addColorStop(0,hexRgba(st.col,0.32));g2.addColorStop(1,hexRgba(st.col,0.07));
+    wCtx.beginPath();wCtx.arc(s.x,s.y,s.r,0,Math.PI*2);wCtx.fillStyle=g2;wCtx.fill();
+    wCtx.strokeStyle=hexRgba(st.col,0.5);wCtx.lineWidth=1.5;wCtx.shadowColor=st.col;wCtx.shadowBlur=8;wCtx.stroke();wCtx.shadowBlur=0;
+    wCtx.font='13px sans-serif';wCtx.textAlign='center';wCtx.textBaseline='middle';wCtx.fillStyle='rgba(255,255,255,0.7)';wCtx.fillText(SHELTER_ICONS[s.type],s.x,s.y);
+  });
+
+  foods.forEach(f=>{
+    if(!f.alive)return;
+    // Fade out when life is below 800 ticks
+    const fade = f.life < 800 ? f.life/800 : 1.0;
+    const col = FOODS[f.type].col;
+    const g=wCtx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r*4);
+    g.addColorStop(0,hexRgba(col,0.4*fade)); g.addColorStop(1,'transparent');
+    wCtx.beginPath();wCtx.arc(f.x,f.y,f.r*4,0,Math.PI*2);wCtx.fillStyle=g;wCtx.fill();
+    wCtx.beginPath();wCtx.arc(f.x,f.y,f.r*fade,0,Math.PI*2);
+    wCtx.fillStyle=hexRgba(col,fade);
+    wCtx.shadowColor=col;wCtx.shadowBlur=10*fade;wCtx.fill();wCtx.shadowBlur=0;
+    if(fade>0.3){
+      wCtx.beginPath();wCtx.arc(f.x-f.r*0.3,f.y-f.r*0.3,f.r*0.3,0,Math.PI*2);
+      wCtx.fillStyle=`rgba(255,255,255,${0.5*fade})`;wCtx.fill();
+    }
+  });
+
+  const pulse=0.7+0.3*Math.sin(tick*0.08);
+  threats.forEach(t=>{
+    const g=wCtx.createRadialGradient(t.x,t.y,0,t.x,t.y,t.r*3);g.addColorStop(0,'rgba(255,60,60,0.15)');g.addColorStop(1,'transparent');
+    wCtx.beginPath();wCtx.arc(t.x,t.y,t.r*3,0,Math.PI*2);wCtx.fillStyle=g;wCtx.fill();
+    wCtx.beginPath();wCtx.arc(t.x,t.y,t.r,0,Math.PI*2);wCtx.fillStyle=`rgba(200,40,40,${0.25*pulse})`;wCtx.fill();
+    wCtx.strokeStyle=`rgba(255,80,80,${0.8*pulse})`;wCtx.shadowColor='#ff4444';wCtx.shadowBlur=12*pulse;wCtx.lineWidth=2;wCtx.stroke();wCtx.shadowBlur=0;
+    for(let s=0;s<6;s++){const a=t.angle+s*Math.PI/3;wCtx.beginPath();wCtx.moveTo(t.x+Math.cos(a)*t.r,t.y+Math.sin(a)*t.r);wCtx.lineTo(t.x+Math.cos(a)*(t.r+5*pulse),t.y+Math.sin(a)*(t.r+5*pulse));wCtx.strokeStyle=`rgba(255,100,100,${0.5*pulse})`;wCtx.lineWidth=1.5;wCtx.stroke();}
+  });
+
+  creatures.forEach(c=>{
+    if(!c.alive||c.trail.length<2)return;
+    wCtx.beginPath();c.trail.forEach((p,i)=>i===0?wCtx.moveTo(p.x,p.y):wCtx.lineTo(p.x,p.y));
+    wCtx.strokeStyle=c===selectedCreature?`hsla(${c.hue},80%,70%,0.35)`:`hsla(${c.hue},70%,60%,0.1)`;
+    wCtx.lineWidth=1.2;wCtx.stroke();
+  });
+
+  creatures.forEach(c=>{
+    if(!c.alive)return;
+    const sel=c===selectedCreature;
+    if(sel){wCtx.beginPath();wCtx.arc(c.x,c.y,c.r+8,0,Math.PI*2);wCtx.strokeStyle=`hsla(${c.hue},90%,75%,0.5)`;wCtx.lineWidth=1.5;wCtx.setLineDash([4,4]);wCtx.stroke();wCtx.setLineDash([]);}
+
+    // Body glow — intensity reflects total SIG in network
+    const sigLevel=c.units.reduce((s,u)=>s+u.SIG_avg,0)/c.units.length;
+    const g2=wCtx.createRadialGradient(c.x,c.y,0,c.x,c.y,c.r*(2.5+sigLevel*3));
+    g2.addColorStop(0,`hsla(${c.hue},80%,65%,${0.15+sigLevel*0.3})`);g2.addColorStop(1,'transparent');
+    wCtx.beginPath();wCtx.arc(c.x,c.y,c.r*(2.5+sigLevel*3),0,Math.PI*2);wCtx.fillStyle=g2;wCtx.fill();
+
+    const bg2=wCtx.createRadialGradient(c.x-1,c.y-1,0,c.x,c.y,c.r);
+    bg2.addColorStop(0,`hsla(${c.hue},80%,80%,1)`);bg2.addColorStop(1,`hsla(${c.hue},70%,55%,1)`);
+    wCtx.beginPath();wCtx.arc(c.x,c.y,c.r,0,Math.PI*2);
+    wCtx.fillStyle=bg2;wCtx.shadowColor=c.color;wCtx.shadowBlur=sel?16:6+sigLevel*8;wCtx.fill();wCtx.shadowBlur=0;
+
+    // Network complexity ring — shows competitive standing
+    // Colour shifts: grey=no network, cyan=developing, gold=competitive
+    const score = c.netScore || 0;
+    if(score > 0.02){
+      const ringCol = score < 0.2
+        ? `rgba(100,150,120,0.5)`
+        : score < 0.5
+          ? `rgba(0,200,255,0.6)`
+          : `rgba(255,200,0,0.7)`;
+      wCtx.beginPath();wCtx.arc(c.x,c.y,c.r+3,0,Math.PI*2*score);
+      wCtx.strokeStyle=ringCol;wCtx.lineWidth=2;wCtx.stroke();
+    }
+
+    // Direction
+    wCtx.beginPath();wCtx.moveTo(c.x+Math.cos(c.angle)*c.r,c.y+Math.sin(c.angle)*c.r);
+    wCtx.lineTo(c.x+Math.cos(c.angle)*(c.r+5),c.y+Math.sin(c.angle)*(c.r+5));
+    wCtx.strokeStyle='rgba(255,255,255,0.75)';wCtx.lineWidth=2;wCtx.stroke();
+
+    // Energy bar
+    const ef=Math.max(0,c.units.reduce((s,u)=>s+u.ATP,0)/c.units.length);
+    const bw=18,bh=3,bx=c.x-bw/2,by=c.y-c.r-8;
+    wCtx.fillStyle='rgba(0,0,0,0.4)';wCtx.fillRect(bx-1,by-1,bw+2,bh+2);
+    const ecol=ef>0.5?'#50ee70':ef>0.25?'#ffd060':'#ff5555';
+    wCtx.shadowColor=ecol;wCtx.shadowBlur=4;wCtx.fillStyle=ecol;wCtx.fillRect(bx,by,bw*ef,bh);wCtx.shadowBlur=0;
+  });
+
+  particles.forEach(p=>{
+    wCtx.beginPath();wCtx.arc(p.x,p.y,3*p.life,0,Math.PI*2);
+    wCtx.fillStyle=hexRgba(p.col,p.life*0.9);wCtx.shadowColor=p.col;wCtx.shadowBlur=6*p.life;wCtx.fill();wCtx.shadowBlur=0;
+  });
+
+  // Active environmental event — pulsing border + label
+  if(activeEnvEvent){
+    const alpha=0.25+Math.sin(tick*0.08)*0.15;
+    wCtx.strokeStyle=activeEnvEvent.col||'#ff4444';
+    wCtx.lineWidth=5; wCtx.globalAlpha=alpha;
+    wCtx.strokeRect(3,3,WW-6,WH-6);
+    wCtx.globalAlpha=1;
+    wCtx.fillStyle=activeEnvEvent.col||'#ff4444';
+    wCtx.font='bold 11px IBM Plex Mono';
+    wCtx.textAlign='center'; wCtx.textBaseline='bottom';
+    wCtx.shadowColor=activeEnvEvent.col; wCtx.shadowBlur=8;
+    wCtx.fillText(activeEnvEvent.label+' ('+activeEnvEvent.ticksLeft+'t remaining)',WW/2,WH-6);
+    wCtx.shadowBlur=0;
+  }
+}
+
+// ── CHEMICAL NETWORK DRAW ──
+function drawChem(){
+  cCtx.clearRect(0,0,CW,CH);
+  const nbg=cCtx.createLinearGradient(0,0,0,CH);nbg.addColorStop(0,'#0c1a12');nbg.addColorStop(1,'#081208');
+  cCtx.fillStyle=nbg;cCtx.fillRect(0,0,CW,CH);
+
+  const c=selectedCreature;
+  if(!c){
+    cCtx.fillStyle='#3a7a50';cCtx.font='13px IBM Plex Mono';cCtx.textAlign='center';cCtx.fillText('click a creature',CW/2,CH/2);
+    return;
+  }
+
+  const units=c.units,bonds=c.bonds,n=units.length;
+  const cx=CW/2,cy=CH/2;
+  const R=Math.min(CW,CH)*0.32;
+
+  // Position units in circle
+  const pos=units.map((u,i)=>({
+    x:cx+Math.cos((i/n)*Math.PI*2)*R+u.lx*0.25,
+    y:cy+Math.sin((i/n)*Math.PI*2)*R+u.ly*0.25,
+  }));
+
+  // Draw bonds — color shows excitatory(green)/inhibitory(red)
+  bonds.forEach(b=>{
+    const sp=pos[b.srcId],dp=pos[b.dstId];
+    if(!sp||!dp)return;
+    const alpha=Math.min(0.8,b.strength*0.9);
+    const src=units[b.srcId];
+    // Bond color: green if src SIG high, red if src ION dropping
+    const sigLevel=src?src.SIG_avg:0;
+    const col=b.strength>0.5?`rgba(0,255,170,${alpha})`:`rgba(180,106,255,${alpha*0.7})`;
+    cCtx.beginPath();
+    const mx=(sp.x+dp.x)/2+(dp.y-sp.y)*0.2,my=(sp.y+dp.y)/2-(dp.x-sp.x)*0.2;
+    cCtx.moveTo(sp.x,sp.y);cCtx.quadraticCurveTo(mx,my,dp.x,dp.y);
+    cCtx.strokeStyle=col;cCtx.lineWidth=0.6+b.strength*2.5;cCtx.stroke();
+    // Arrow
+    const ang=Math.atan2(dp.y-my,dp.x-mx);
+    cCtx.beginPath();cCtx.moveTo(dp.x,dp.y);
+    cCtx.lineTo(dp.x-7*Math.cos(ang-0.45),dp.y-7*Math.sin(ang-0.45));
+    cCtx.lineTo(dp.x-7*Math.cos(ang+0.45),dp.y-7*Math.sin(ang+0.45));
+    cCtx.closePath();cCtx.fillStyle=col;cCtx.fill();
+  });
+
+  // Draw units — color reflects dominant molecule
+  units.forEach((u,i)=>{
+    const p=pos[i];
+    const n2=units.length;
+    const isMotor=(i===MOTOR_L||i===MOTOR_R);
+    const isDetector=u.age>150&&u.extHits/Math.max(u.age,1)>0.18&&u.extHits>15;
+    const isInter=!isMotor&&!isDetector&&bonds.some(b=>b.dstId===i)&&bonds.some(b=>b.srcId===i)&&u.receiveCount>20;
+
+    // Molecule that's highest determines color
+    const dominant = u.SIG_avg>u.ION_avg ? 'SIG' : 'ION';
+    let col='#4a8a60';
+    if(isMotor) col='#ffd060';
+    else if(isDetector) col='#00cfff';
+    else if(isInter) col='#b06aff';
+    else if(dominant==='SIG') col='#00ffaa';
+
+    const activity=Math.max(u.SIG_avg,u.ION_avg);
+    const r=5+activity*10+Math.min(4,bonds.filter(b=>b.srcId===i||b.dstId===i).length*0.6);
+
+    if(activity>0.1){
+      const g=cCtx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*3.5);
+      g.addColorStop(0,hexRgba(col,0.3));g.addColorStop(1,'transparent');
+      cCtx.beginPath();cCtx.arc(p.x,p.y,r*3.5,0,Math.PI*2);cCtx.fillStyle=g;cCtx.fill();
+    }
+
+    // ATP ring — outer ring shows energy level
+    cCtx.beginPath();cCtx.arc(p.x,p.y,r+3,0,Math.PI*2*u.ATP);
+    cCtx.strokeStyle=hexRgba('#ffd060',0.4+u.ATP*0.4);cCtx.lineWidth=2;cCtx.stroke();
+
+    cCtx.beginPath();cCtx.arc(p.x,p.y,r,0,Math.PI*2);
+    cCtx.fillStyle=hexRgba(col,0.15+activity*0.7);cCtx.fill();
+    cCtx.strokeStyle=col;cCtx.lineWidth=1.5;
+    cCtx.shadowColor=col;cCtx.shadowBlur=activity>0.3?12:4;cCtx.stroke();cCtx.shadowBlur=0;
+
+    if(isMotor){
+      cCtx.fillStyle='#ffd060';cCtx.font='8px IBM Plex Mono';
+      cCtx.textAlign='center';cCtx.textBaseline='bottom';
+      cCtx.fillText(i===MOTOR_L?'L':'R',p.x,p.y-r-2);
+    }
+
+    // DMG indicator
+    if(u.DMG>0.1){
+      cCtx.beginPath();cCtx.arc(p.x,p.y,r+5,0,Math.PI*2*u.DMG);
+      cCtx.strokeStyle=hexRgba('#ff4444',u.DMG*0.8);cCtx.lineWidth=2;cCtx.stroke();
+    }
+  });
+
+  // Molecule legend
+  const legend=[['#00cfff','DETECTOR'],['#b06aff','INTERNEURON'],['#ffd060','MOTOR'],['#00ffaa','SIG ACTIVE'],['#4a8a60','GENERIC']];
+  legend.forEach(([col,lbl],i)=>{
+    cCtx.fillStyle=col;cCtx.beginPath();cCtx.arc(10,CH-65+i*13,4,0,Math.PI*2);cCtx.fill();
+    cCtx.fillStyle=hexRgba(col,0.8);cCtx.font='8px IBM Plex Mono';cCtx.textAlign='left';
+    cCtx.fillText(lbl,18,CH-62+i*13);
+  });
+
+  // Reaction indicators — show which reactions are active
+  const totalSIG=units.reduce((s,u)=>s+u.SIG_avg,0)/units.length;
+  const totalATP=units.reduce((s,u)=>s+u.ATP,0)/units.length;
+  const totalDMG=units.reduce((s,u)=>s+u.DMG,0)/units.length;
+  cCtx.font='8px IBM Plex Mono';cCtx.textAlign='right';
+  cCtx.fillStyle=hexRgba('#ffd060',0.4+totalATP*0.6);cCtx.fillText('ATP:'+totalATP.toFixed(2),CW-8,CH-38);
+  cCtx.fillStyle=hexRgba('#00ffaa',0.4+totalSIG*0.6);cCtx.fillText('SIG:'+totalSIG.toFixed(2),CW-8,CH-25);
+  cCtx.fillStyle=hexRgba('#ff4444',0.4+totalDMG*0.6);cCtx.fillText('DMG:'+totalDMG.toFixed(2),CW-8,CH-12);
+}
+
+// ── PANEL UI UPDATE ──
+function updatePanel(){
+  const c=selectedCreature;
+  if(!c)return;
+  const avgATP=c.units.reduce((s,u)=>s+u.ATP,0)/c.units.length;
+  document.getElementById('energyFill').style.width=(avgATP*100)+'%';
+  document.getElementById('energyFill').style.background=avgATP>0.5?'#50ee70':avgATP>0.25?'#ffd060':'#ff5555';
+  document.getElementById('energyVal').textContent=Math.round(avgATP*100)+'%';
+  document.getElementById('liGen').textContent=c.gen;
+  document.getElementById('liAge').textContent=c.age;
+  document.getElementById('liUnits').textContent=c.units.length;
+  document.getElementById('liBonds').textContent=c.bonds.length;
+  document.getElementById('liLoops').textContent=hasCycle(c.bonds.filter(b=>b.strength>0.2),c.units.length)?'YES':'NO';
+  document.getElementById('liLineage').textContent='#'+c.lineage;
+  document.getElementById('creatureId').textContent='#'+c.id;
+
+  // Genome bars
+  const gg=document.getElementById('genomeGrid');
+  gg.innerHTML='';
+  GENE_NAMES.forEach((name,i)=>{
+    const val=c.genome[name]||0;
+    const row=document.createElement('div');
+    row.className='gene-row';
+    row.innerHTML=`<span class="gene-name">${name}</span><div class="gene-bar-track"><div class="gene-bar-fill" style="width:${Math.round(val*100)}%;background:${GENE_COLS[i]}"></div></div><span class="gene-val">${val.toFixed(3)}</span>`;
+    gg.appendChild(row);
+  });
+
+  // Features
+  const f=c.features;
+  [f.signalPath,f.feedbackLoop,f.detectorUnit,f.motorUnit,f.interneuron,f.centralHub].forEach((v,i)=>{
+    document.getElementById('feat'+i).classList.toggle('emerged',v);
+  });
+}
+
+// ── TIMELINE ──
+function drawTimeline(){
+  tlCtx.clearRect(0,0,TLW,TLH);
+  tlCtx.fillStyle='#0c1a12';tlCtx.fillRect(0,0,TLW,TLH);
+  if(generationHistory.length<2){
+    tlCtx.fillStyle='#2e5a3a';tlCtx.font='11px IBM Plex Mono';tlCtx.textAlign='center';
+    tlCtx.fillText('waiting for first generation...',TLW/2,TLH/2);return;
+  }
+  const max=Math.max(...generationHistory.map(g=>g.avgSurvival),1);
+  const pw=TLW/Math.max(generationHistory.length,1);
+  tlCtx.beginPath();tlCtx.moveTo(0,TLH);
+  generationHistory.forEach((g,i)=>{const x=i*pw+pw/2,y=TLH-(g.avgSurvival/max)*TLH*0.85;i===0?tlCtx.moveTo(x,y):tlCtx.lineTo(x,y);});
+  tlCtx.lineTo(TLW,TLH);tlCtx.closePath();
+  const fg=tlCtx.createLinearGradient(0,0,0,TLH);fg.addColorStop(0,'rgba(0,255,170,0.15)');fg.addColorStop(1,'transparent');
+  tlCtx.fillStyle=fg;tlCtx.fill();
+  tlCtx.beginPath();
+  generationHistory.forEach((g,i)=>{const x=i*pw+pw/2,y=TLH-(g.avgSurvival/max)*TLH*0.85;i===0?tlCtx.moveTo(x,y):tlCtx.lineTo(x,y);});
+  tlCtx.strokeStyle='#00ffaa';tlCtx.lineWidth=2;tlCtx.stroke();
+  tlCtx.fillStyle='#2e5a3a';tlCtx.font='9px IBM Plex Mono';tlCtx.textAlign='center';
+  generationHistory.forEach((g,i)=>{if(i%5===0)tlCtx.fillText('G'+g.gen,i*pw+pw/2,TLH-3);});
+  globalMilestones.forEach(m=>{
+    const gi=generationHistory.findIndex(g=>g.gen===m.gen);
+    if(gi<0)return;
+    const x=gi*pw+pw/2;
+    tlCtx.beginPath();tlCtx.moveTo(x,0);tlCtx.lineTo(x,TLH);
+    tlCtx.strokeStyle='rgba(0,255,170,0.25)';tlCtx.lineWidth=1;tlCtx.setLineDash([3,3]);tlCtx.stroke();tlCtx.setLineDash([]);
+    tlCtx.fillStyle='#00ffaa';tlCtx.font='8px IBM Plex Mono';tlCtx.textAlign='left';
+    tlCtx.fillText(m.msg.slice(2,12),x+2,12);
+  });
+  const ms=Object.values(popFeatures).filter(v=>v!==null).length;
+  document.getElementById('tlInfo').textContent=ms+'/6 features emerged';
+}
+
+// ── INIT ──
+function init(){
+  resize();
+  seedRandom(CONFIG.SEED);
+  cohort=[]; popFeatureGen={}; resetNullStats();
+  creatures=[]; foods=[]; threats=[]; shelters=[]; particles=[];
+  tick=0;generation=0;totalDeaths=0;totalBorn=0;bestSurvival=0;
+  generationHistory=[];globalMilestones=[];survivalHistory=[];
+  Object.keys(popFeatures).forEach(k=>popFeatures[k]=null);
+  selectedCreature=null;seasonIndex=0;seasonTick=0;idCounter=0;
+  nextEnvEvent=1200+Math.floor(Math.random()*2000);
+  nextMutEvent=2000+Math.floor(Math.random()*3000);
+  activeEnvEvent=null; activeRadiation=null;
+  FOOD_MULT=1.0;DRAIN_MULT=1.0;MUTATION_MULT=1.0;DISEASE_ACTIVE=false;
+  foodGrid=null; popComplexity=0;
+
+  SHELTERS.forEach((st,ti)=>{for(let i=0;i<st.count;i++)shelters.push({type:ti,col:st.col,x:60+Math.random()*(WW-120),y:60+Math.random()*(WH-120),r:st.r});});
+  for(let i=0;i<6;i++){const e=Math.floor(Math.random()*4);let x,y;if(e===0){x=Math.random()*WW;y=0;}else if(e===1){x=WW;y=Math.random()*WH;}else if(e===2){x=Math.random()*WW;y=WH;}else{x=0;y=Math.random()*WH;}threats.push({x,y,angle:Math.random()*Math.PI*2,r:11,speed:0.5+Math.random()*0.4});}
+  for(let ti=0;ti<4;ti++){
+    for(let i=0;i<FOODS[ti].base;i++){
+      const COLS=4,ROWS=4;
+      const col=Math.floor(Math.random()*COLS);
+      const row=Math.floor(Math.random()*ROWS);
+      const zoneW=(WW-40)/COLS, zoneH=(WH-40)/ROWS;
+      foods.push({type:ti,col:FOODS[ti].col,energy:FOODS[ti].energy,
+        x:Math.max(20,Math.min(WW-20,20+col*zoneW+Math.random()*zoneW)),
+        y:Math.max(20,Math.min(WH-20,20+row*zoneH+Math.random()*zoneH)),
+        r:FOODS[ti].r, alive:true,
+        life: 3000+Math.random()*4000 // ticks before decay
+      });
+    }
+  }
+  for(let i=0;i<INIT_POP;i++){creatures.push(makeCreature(null,null,null,null,0));totalBorn++;}
+  selectedCreature=creatures[0];
+
+  // Build genome display template
+  const gg=document.getElementById('genomeGrid');
+  gg.innerHTML='<div style="font-size:0.55rem;color:var(--text-dim);grid-column:1/-1">select a creature to see genome</div>';
+}
+
+// ── LOOP ──
+function loop(){
+  if(running)for(let s=0;s<speedMult;s++)worldTick();
+  drawWorld();drawChem();updatePanel();drawTimeline();
+  requestAnimationFrame(loop);
+}
+
+// ── CONTROLS ──
+document.getElementById('btnStats').addEventListener('click',()=>{ updateStats(); document.getElementById('statsOverlay').classList.add('open'); });
+document.getElementById('btnCloseStats').addEventListener('click',()=>{ document.getElementById('statsOverlay').classList.remove('open'); });
+
+function updateStats(){
+  const alive = creatures.filter(c=>c.alive);
+  const allCreatures = [...creatures];
+
+  // Key numbers
+  document.getElementById('stGen').textContent = generation;
+  document.getElementById('stBest').textContent = bestSurvival;
+  const avgS = survivalHistory.length ? Math.round(survivalHistory.reduce((a,b)=>a+b,0)/survivalHistory.length) : 0;
+  document.getElementById('stAvg').textContent = avgS;
+  document.getElementById('stPop').textContent = alive.length;
+  document.getElementById('stDeaths').textContent = totalDeaths;
+  document.getElementById('stBorn').textContent = totalBorn;
+  const avgUnits = alive.length ? (alive.reduce((s,c)=>s+c.units.length,0)/alive.length).toFixed(1) : 0;
+  const avgBonds = alive.length ? (alive.reduce((s,c)=>s+c.bonds.length,0)/alive.length).toFixed(1) : 0;
+  document.getElementById('stAvgUnits').textContent = avgUnits;
+  document.getElementById('stAvgBonds').textContent = avgBonds;
+  document.getElementById('stPopComp').textContent = Math.round(popComplexity*100)+'%';
+  const avgNetScore = alive.length ? (alive.reduce((s,c)=>s+(c.netScore||0),0)/alive.length).toFixed(3) : '0.000';
+  document.getElementById('stAvgScore').textContent = avgNetScore;
+
+  // Genome evolution bars
+  const gevoEl = document.getElementById('genomeEvo');
+  gevoEl.innerHTML = '';
+  if (alive.length > 0) {
+    // Compute prev generation avg for trend
+    const prevGen = generationHistory.length > 1 ? generationHistory[generationHistory.length-2] : null;
+    GENE_NAMES.forEach((name,i)=>{
+      const vals = alive.map(c=>c.genome[name]||0);
+      const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+      const mn = Math.min(...vals), mx = Math.max(...vals);
+      const prevAvg = prevGen && prevGen.genomeAvg ? (prevGen.genomeAvg[name]||avg) : avg;
+      const trend = avg > prevAvg+0.002 ? '▲' : avg < prevAvg-0.002 ? '▼' : '—';
+      const trendCol = trend==='▲'?'#00ffaa':trend==='▼'?'#ff5577':'#6aaa80';
+      const row = document.createElement('div');
+      row.className = 'gevo-row';
+      row.innerHTML = `
+        <span class="gevo-name">${name}</span>
+        <div class="gevo-track">
+          <div class="gevo-range" style="left:${mn*100}%;width:${(mx-mn)*100}%"></div>
+          <div class="gevo-fill" style="width:${avg*100}%;background:${GENE_COLS[i]}"></div>
+        </div>
+        <span class="gevo-val">${avg.toFixed(3)}</span>
+        <span class="gevo-trend" style="color:${trendCol}">${trend}</span>
+      `;
+      gevoEl.appendChild(row);
+    });
+  }
+
+  // Emerged features timeline
+  const ftEl = document.getElementById('featTimeline');
+  ftEl.innerHTML = '';
+  const featDefs = [
+    {key:'signalPath',   label:'Signal Path',    col:'#00ffaa'},
+    {key:'feedbackLoop', label:'Feedback Loop',   col:'#b06aff'},
+    {key:'detectorUnit', label:'Detector Unit',   col:'#00cfff'},
+    {key:'motorUnit',    label:'Motor Unit',      col:'#ffd060'},
+    {key:'interneuron',  label:'Interneuron',     col:'#ff9f00'},
+    {key:'centralHub',   label:'Central Hub',     col:'#ff6b9d'},
+  ];
+  featDefs.forEach(fd=>{
+    const genFound = popFeatures[fd.key];
+    const row = document.createElement('div');
+    row.className = 'feat-tl-row';
+    const pct = genFound!==null ? Math.min(100, (generation-0)>0?100:0) : 0;
+    row.innerHTML = `
+      <div class="feat-tl-dot" style="background:${genFound!==null?fd.col:'#2e5a3a'}"></div>
+      <span class="feat-tl-name" style="color:${genFound!==null?'var(--text-bright)':'var(--text-dim)'}">${fd.label}</span>
+      <span class="feat-tl-gen">${genFound!==null?'GEN '+popFeatureGen[fd.key]:'NOT YET'}</span>
+      <div class="feat-tl-bar"><div class="feat-tl-fill" style="width:${genFound!==null?100:0}%;background:${fd.col}"></div></div>
+    `;
+    ftEl.appendChild(row);
+  });
+
+  // Survival curve canvas
+  const sc = document.getElementById('survCanvas2');
+  sc.width = sc.offsetWidth||400; sc.height = 100;
+  const sx = sc.getContext('2d');
+  sx.fillStyle='#0c1a12'; sx.fillRect(0,0,sc.width,sc.height);
+  if (generationHistory.length > 1) {
+    const maxS = Math.max(...generationHistory.map(g=>g.avgSurvival),1);
+    sx.beginPath();
+    generationHistory.forEach((g,i)=>{
+      const x=(i/(generationHistory.length-1))*sc.width;
+      const y=sc.height-(g.avgSurvival/maxS)*sc.height*0.88;
+      i===0?sx.moveTo(x,y):sx.lineTo(x,y);
+    });
+    sx.strokeStyle='#00ffaa'; sx.lineWidth=2; sx.stroke();
+    // Fill
+    sx.lineTo(sc.width,sc.height); sx.lineTo(0,sc.height); sx.closePath();
+    const fg=sx.createLinearGradient(0,0,0,sc.height);
+    fg.addColorStop(0,'rgba(0,255,170,0.15)'); fg.addColorStop(1,'transparent');
+    sx.fillStyle=fg; sx.fill();
+    // Gen labels
+    sx.fillStyle='#2e5a3a'; sx.font='9px IBM Plex Mono'; sx.textAlign='center';
+    generationHistory.forEach((g,i)=>{if(i%Math.max(1,Math.floor(generationHistory.length/8))===0)sx.fillText('G'+g.gen,(i/(generationHistory.length-1))*sc.width,sc.height-3);});
+  }
+
+  // Genome drift canvas — shows top 3 genes over generations
+  const gc = document.getElementById('popGenomeCanvas');
+  gc.width = gc.offsetWidth||400; gc.height = 120;
+  const gx = gc.getContext('2d');
+  gx.fillStyle='#0c1a12'; gx.fillRect(0,0,gc.width,gc.height);
+  const histWithGenome = generationHistory.filter(g=>g.genomeAvg);
+  if (histWithGenome.length > 1) {
+    GENE_NAMES.forEach((name,i)=>{
+      const vals = histWithGenome.map(g=>g.genomeAvg[name]||0);
+      gx.beginPath();
+      vals.forEach((v,j)=>{
+        const x=(j/(histWithGenome.length-1))*gc.width;
+        const y=gc.height-(v)*gc.height*0.88;
+        j===0?gx.moveTo(x,y):gx.lineTo(x,y);
+      });
+      gx.strokeStyle=hexRgba(GENE_COLS[i],0.6); gx.lineWidth=1.5; gx.stroke();
+    });
+    // Legend
+    GENE_NAMES.forEach((name,i)=>{
+      gx.fillStyle=GENE_COLS[i]; gx.font='7px IBM Plex Mono'; gx.textAlign='left';
+      gx.fillText(name, 4+(i%5)*62, 10+Math.floor(i/5)*11);
+    });
+  }
+
+  // Insights — generated from current state
+  const insEl = document.getElementById('insightsList');
+  insEl.innerHTML = '';
+  const insights = generateInsights(alive, avgS);
+  insights.forEach(ins=>{
+    const div=document.createElement('div');
+    div.className=`insight-item ${ins.type||''}`;
+    div.innerHTML=`<div class="insight-label">${ins.label}</div>${ins.text}`;
+    insEl.appendChild(div);
+  });
+
+  // Event history
+  const evEl = document.getElementById('eventHistory');
+  evEl.innerHTML = '';
+  if(globalMilestones.length===0){
+    evEl.innerHTML='<div class="ev-none">No events yet. The first arrives after 1200–3200 ticks, later ones every 24,000–72,000.</div>';
+  } else {
+    // Show most recent first
+    const sorted=[...globalMilestones].reverse();
+    sorted.forEach(m=>{
+      const isEnv = ENV_EVENTS.some(e=>m.msg.startsWith(e.label.slice(0,4)));
+      const isMut = MUTATION_EVENTS.some(e=>m.msg.startsWith(e.label.slice(0,4)));
+      const typeClass = isMut?'ev-type-mut':'ev-type-env';
+      const col = m.col||'#6aaa80';
+      const genEntry = generationHistory.find(g=>g.gen===m.gen);
+      const row=document.createElement('div');
+      row.className=`ev-row ${typeClass}`;
+      row.innerHTML=`
+        <div class="ev-dot" style="background:${col};color:${col}"></div>
+        <span class="ev-label" style="color:${col}">${m.msg}</span>
+        <span class="ev-gen">GEN ${m.gen}</span>
+        <span class="ev-tick">T ${m.tick}</span>
+        <span class="ev-desc">${isMut?'MUTATION EVENT':'ENV EVENT'} — avg survival at time: ${genEntry?genEntry.avgSurvival+'t':'—'}</span>
+      `;
+      evEl.appendChild(row);
+    });
+  }
+
+  // Active event status
+  if(activeEnvEvent){
+    const statusDiv=document.createElement('div');
+    statusDiv.className='insight-item warn';
+    statusDiv.innerHTML=`<div class="insight-label">ACTIVE NOW</div>${activeEnvEvent.label} — ${activeEnvEvent.description} <b style="color:var(--exc)">(${activeEnvEvent.ticksLeft} ticks remaining)</b>`;
+    evEl.prepend(statusDiv);
+  }
+}
+
+function generateInsights(alive, avgSurvival){
+  const insights = [];
+  if (!alive.length) return [{label:'STATUS',text:'No creatures alive.',type:'warn'}];
+
+  // Avg genome analysis
+  const avgGenome = {};
+  GENE_NAMES.forEach(name=>{
+    avgGenome[name] = alive.reduce((s,c)=>s+(c.genome[name]||0),0)/alive.length;
+  });
+
+  // Survival phase
+  if (avgSurvival < 100) {
+    insights.push({label:'PHASE',text:'Early chaos phase. Reaction rates are still random combinations. Most creatures die before chemistry organises into useful patterns. This is expected.',type:'info'});
+  } else if (avgSurvival < 500) {
+    insights.push({label:'PHASE',text:'Early organisation phase. Some rate combinations are producing longer survival. Signal pathways may be beginning to form.',type:'info'});
+  } else {
+    insights.push({label:'PHASE',text:'Structured phase. Meaningful chemistry is emerging. Look for detector units and signal paths in the network panel.',type:''});
+  }
+
+  // Change since the first generation (a change alone does not prove selection)
+  const base = generationHistory.length ? generationHistory[0].genomeAvg : null;
+  if (base) {
+    const change = k => (avgGenome[k]-base[k])/base[k];
+    const top = GENE_NAMES.reduce((a,b)=>Math.abs(change(a))>Math.abs(change(b))?a:b);
+    insights.push({label:'LARGEST CHANGE',text:`<b style="color:var(--exc)">${top}</b> moved ${(change(top)*100).toFixed(0)}% since the first generation. This can be selection or drift; compare several seeds.`});
+  }
+
+  // Sense vs propagation balance
+  if (avgGenome.r_sense > 0.12 && avgGenome.r_prop < 0.05) {
+    insights.push({label:'IMBALANCE',text:'Population is sensing well but not propagating signals effectively. Units detect the world but the signal dies before reaching motor units. r_prop needs to rise.',type:'warn'});
+  }
+  if (avgGenome.r_bond < 0.01) {
+    insights.push({label:'BONDING',text:'Bond formation rate (r_bond) is very low. Connections between units form slowly. Neural-like pathways will take many more generations to appear.',type:'warn'});
+  }
+  if (avgGenome.r_bond > 0.015 && avgGenome.r_prune < 0.02) {
+    insights.push({label:'BONDING',text:'Bonds are forming and persisting. Network structure is accumulating. This is the condition needed for signal paths and feedback loops to emerge.',type:''});
+  }
+
+  // Units and bonds
+  const avgU = alive.reduce((s,c)=>s+c.units.length,0)/alive.length;
+  const avgB = alive.reduce((s,c)=>s+c.bonds.length,0)/alive.length;
+  if (avgB < 1) {
+    insights.push({label:'NETWORK',text:`Average ${avgB.toFixed(1)} bonds per creature. Networks are essentially disconnected. Units fire independently. No signal propagation yet.`,type:'warn'});
+  } else if (avgB > 5) {
+    insights.push({label:'NETWORK',text:`Average ${avgB.toFixed(1)} bonds per creature and ${avgU.toFixed(1)} units. Meaningful network topology is forming. Signal propagation is likely occurring.`});
+  }
+
+  // Features
+  const emerged = Object.entries(popFeatures).filter(([,v])=>v!==null).length;
+  if (emerged === 0) {
+    insights.push({label:'FEATURES',text:'No structural features have emerged yet. Keep running — the first detector unit or signal path typically appears between generation 30-150 depending on mutation luck.',type:'info'});
+  } else {
+    const names = Object.entries(popFeatures).filter(([,v])=>v!==null).map(([k])=>k).join(', ');
+    insights.push({label:'FEATURES',text:`${emerged}/6 features emerged: ${names}. They passed the detection thresholds; compare with control runs before drawing conclusions.`,type:''});
+  }
+
+  // Energy efficiency
+  const avgATP = alive.reduce((s,c)=>s+c.units.reduce((a,u)=>a+u.ATP,0)/c.units.length,0)/alive.length;
+  if (avgATP < 0.2) {
+    insights.push({label:'ENERGY',text:'Population is energy-starved. r_eat may be too low or r_drain too high in the current gene pool. Creatures are spending ATP faster than they can replenish it.',type:'warn'});
+  } else if (avgATP > 0.6) {
+    insights.push({label:'ENERGY',text:'Population has healthy ATP levels.',type:''});
+  }
+
+  // Damage
+  const avgDMG = alive.reduce((s,c)=>s+c.units.reduce((a,u)=>a+u.DMG,0)/c.units.length,0)/alive.length;
+  if (avgDMG > 0.3) {
+    insights.push({label:'DAMAGE',text:`High average damage (${(avgDMG*100).toFixed(0)}%). Creatures are taking sustained threat hits. r_repair needs to rise or creatures need to evolve avoidance behaviour.`,type:'warn'});
+  }
+
+  return insights;
+}
+document.getElementById('btnFullscreen').addEventListener('click',function(){
+  // Try native fullscreen first
+  const el = document.documentElement;
+  if(!document.fullscreenElement){
+    if(el.requestFullscreen) el.requestFullscreen();
+    else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else if(el.mozRequestFullScreen) el.mozRequestFullScreen();
+    this.textContent='✕ EXIT FULL';
+  } else {
+    if(document.exitFullscreen) document.exitFullscreen();
+    else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+    this.textContent='⛶ FULLSCREEN';
+  }
+});
+document.addEventListener('fullscreenchange',()=>{
+  const btn=document.getElementById('btnFullscreen');
+  if(btn) btn.textContent=document.fullscreenElement?'✕ EXIT FULL':'⛶ FULLSCREEN';
+});
+document.addEventListener('webkitfullscreenchange',()=>{
+  const btn=document.getElementById('btnFullscreen');
+  if(btn) btn.textContent=document.webkitFullscreenElement?'✕ EXIT FULL':'⛶ FULLSCREEN';
+});
+document.getElementById('btnPlay').addEventListener('click',function(){
+  running=!running;
+  this.textContent=running?'⏸ PAUSE':'▶ PLAY';
+  this.classList.toggle('active',!running);
+});
+document.getElementById('btnStep').addEventListener('click',()=>worldTick());
+document.getElementById('btnReset').addEventListener('click',init);
+document.getElementById('slSpeed').addEventListener('input',function(){speedMult=parseInt(this.value);});
+worldCanvas.addEventListener('click',e=>{
+  const rect=worldCanvas.getBoundingClientRect();
+  const k=Math.min(rect.width/WW,rect.height/WH);   // undo letterbox scaling
+  const mx=(e.clientX-rect.left-(rect.width-WW*k)/2)/k, my=(e.clientY-rect.top-(rect.height-WH*k)/2)/k;
+  let best=null,bd=Infinity;
+  creatures.forEach(c=>{if(!c.alive)return;const d=Math.hypot(c.x-mx,c.y-my);if(d<bd){bd=d;best=c;}});
+  if(best&&bd<25)selectedCreature=best;
+});
+
+function hexRgba(col,alpha){
+  if(col.startsWith('#')){
+    const l=col.length===4;
+    const r=parseInt(l?col[1]+col[1]:col.slice(1,3),16);
+    const g=parseInt(l?col[2]+col[2]:col.slice(3,5),16);
+    const b=parseInt(l?col[3]+col[3]:col.slice(5,7),16);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+  return col;
+}
+
+function exportSimData() {
+  const alive = creatures.filter(c => c.alive);
+  const avgGenome = {};
+  GENE_NAMES.forEach(name => {
+    avgGenome[name] = alive.length
+      ? alive.reduce((s,c) => s + (c.genome[name]||0), 0) / alive.length
+      : 0;
+  });
+  const data = {
+    exportedAt: new Date().toISOString(),
+    config: CONFIG,
+    worldSize: [WW, WH],
+    popFeatureGen: popFeatureGen,
+    nullModel: nullStats,
+    finalGen: generation,
+    finalTick: tick,
+    totalBorn: totalBorn,
+    totalDeaths: totalDeaths,
+    bestSurvival: bestSurvival,
+    popComplexity: popComplexity,
+    generationHistory: generationHistory,
+    globalMilestones: globalMilestones,
+    popFeatures: popFeatures,
+    finalGenomeAvg: avgGenome,
+    GENE_NAMES: GENE_NAMES,
+    GENE_COLS: GENE_COLS,
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'lon-export-gen'+generation+'.json';
+  a.click();
+}
+
+resize();
+init();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
