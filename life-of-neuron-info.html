@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life of Neuron — Documentation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+:root {
+  --bg: #0a1410;
+  --panel: #0c1a12;
+  --border: #1a3a22;
+  --text: #7abf90;
+  --text-bright: #c8f0d8;
+  --text-dim: #2e5a3a;
+  --text-body: #8ab89a;
+  --exc: #00ffaa;
+  --warn: #ffd060;
+  --danger: #ff5577;
+  --info: #00cfff;
+  --purple: #b06aff;
+  --orange: #ff9f00;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text-body);
+  font-family: 'IBM Plex Sans', sans-serif;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+/* NAV */
+nav {
+  position: fixed;
+  top: 0; left: 0;
+  width: 260px; height: 100vh;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 24px 0;
+  z-index: 100;
+}
+
+.nav-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  letter-spacing: 0.2em;
+  color: var(--text-bright);
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.nav-logo span { color: var(--exc); }
+.nav-logo small {
+  display: block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.5rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  margin-top: 2px;
+}
+
+.nav-section {
+  padding: 4px 20px 2px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.15em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-top: 14px;
+}
+
+nav a {
+  display: block;
+  padding: 6px 20px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text);
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  transition: all 0.15s;
+  border-left: 2px solid transparent;
+}
+nav a:hover { color: var(--exc); border-left-color: var(--exc); background: rgba(0,255,170,0.04); }
+nav a.active { color: var(--exc); border-left-color: var(--exc); }
+
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 20px;
+  padding: 7px 12px;
+  background: rgba(0,255,170,0.06);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--exc);
+  text-decoration: none;
+  letter-spacing: 0.08em;
+  transition: all 0.15s;
+}
+.back-btn:hover { background: rgba(0,255,170,0.12); }
+
+/* MAIN CONTENT */
+main {
+  margin-left: 260px;
+  padding: 48px 60px 80px;
+  max-width: 1000px;
+}
+
+/* SECTIONS */
+.doc-section {
+  margin-bottom: 60px;
+  scroll-margin-top: 30px;
+}
+
+h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.4rem;
+  letter-spacing: 0.15em;
+  color: var(--text-bright);
+  text-shadow: 0 0 30px rgba(0,255,170,0.2);
+  margin-bottom: 8px;
+}
+h1 span { color: var(--exc); }
+
+.doc-intro {
+  font-size: 1rem;
+  color: var(--text-dim);
+  font-style: italic;
+  margin-bottom: 40px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.15em;
+  color: var(--text-bright);
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+h3 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  color: var(--exc);
+  text-transform: uppercase;
+  margin: 24px 0 10px;
+}
+
+p { margin-bottom: 12px; color: var(--text-body); }
+
+/* TABLES */
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+}
+.doc-table th {
+  background: var(--panel);
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  text-align: left;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  font-size: 0.55rem;
+  text-transform: uppercase;
+}
+.doc-table td {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  color: var(--text-body);
+  vertical-align: top;
+}
+.doc-table tr:nth-child(even) td { background: rgba(0,255,170,0.02); }
+.doc-table tr:hover td { background: rgba(0,255,170,0.04); }
+.val { color: var(--exc); font-weight: 600; }
+.val-warn { color: var(--warn); }
+.val-danger { color: var(--danger); }
+.val-info { color: var(--info); }
+.val-purple { color: var(--purple); }
+
+/* CODE BLOCKS */
+.code-block {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--exc);
+  padding: 14px 16px;
+  margin: 12px 0 20px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--exc);
+  line-height: 1.9;
+  border-radius: 0 2px 2px 0;
+  overflow-x: auto;
+}
+.code-block .comment { color: var(--text-dim); }
+.code-block .key { color: var(--warn); }
+.code-block .val2 { color: var(--info); }
+
+/* INFO BOXES */
+.info-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--info);
+  padding: 14px 16px;
+  margin: 16px 0;
+  border-radius: 0 3px 3px 0;
+  font-size: 0.88rem;
+}
+.info-box.warn { border-left-color: var(--warn); }
+.info-box.good { border-left-color: var(--exc); }
+.info-box.danger { border-left-color: var(--danger); }
+.info-box-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+/* FORMULA BOXES */
+.formula {
+  background: rgba(0,255,170,0.04);
+  border: 1px solid rgba(0,255,170,0.15);
+  padding: 10px 16px;
+  margin: 10px 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text-bright);
+  border-radius: 2px;
+}
+.formula .arrow { color: var(--exc); margin: 0 6px; }
+.formula .rate { color: var(--warn); }
+
+/* GENOME BARS */
+.genome-display {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+.gd-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.62rem;
+}
+.gd-name { width: 80px; color: var(--text-dim); flex-shrink: 0; }
+.gd-bar { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.gd-fill { height: 100%; border-radius: 3px; }
+.gd-range { font-size: 0.55rem; color: var(--text-dim); width: 100px; text-align: right; }
+.gd-desc { color: var(--text-body); font-size: 0.6rem; }
+
+/* FEATURE CARDS */
+.feature-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0;
+}
+.feat-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+  border-radius: 2px;
+}
+.feat-card-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.feat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.feat-card p { font-size: 0.8rem; margin-bottom: 8px; }
+.feat-card .requirement {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  line-height: 1.8;
+}
+.feat-card .requirement span { color: var(--exc); }
+
+/* EVENT CARDS */
+.event-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0;
+}
+.ev-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  border-radius: 2px;
+}
+.ev-card-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.ev-card p { font-size: 0.78rem; margin-bottom: 6px; }
+.ev-card .ev-stat {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--text-dim);
+}
+.ev-card .ev-stat span { color: var(--warn); }
+
+/* CONCEPT CARDS */
+.concept-list { display: flex; flex-direction: column; gap: 14px; margin: 16px 0; }
+.concept-item {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+  border-radius: 2px;
+}
+.concept-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-bright);
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+.concept-item p { font-size: 0.82rem; margin: 0; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+/* HIGHLIGHT */
+strong { color: var(--text-bright); font-weight: 500; }
+em { color: var(--warn); font-style: normal; }
+</style>
+</head>
+<body>
+
+<nav>
+<div class="nav-logo">LIFE OF <span>NEURON</span><small>DOCUMENTATION v7</small></div>
+<a href="index.html" class="back-btn">← BACK TO SIMULATION</a>
+<a href="#overview">What Is This</a>
+<a href="#designed">Designed vs Evolved</a>
+<a href="#world">The World</a>
+<a href="#body">Body, Sensing and Movement</a>
+<a href="#reactions">Reactions</a>
+<a href="#energy">Energy</a>
+<a href="#bonds">Bonds and Learning</a>
+<a href="#genome">The Genome</a>
+<a href="#life">Reproduction and Generations</a>
+<a href="#settings">Experiment Settings</a>
+<a href="#features">Features and Baseline</a>
+<a href="#events">Events</a>
+<a href="#competition">Competition</a>
+</nav>
+
+<main>
+<div class="doc-section" id="overview">
+<h1>LIFE OF <span>NEURON</span></h1>
+<h2>WHAT IS THIS</h2>
+<p>Life of Neuron is an artificial-life sandbox. Small creatures made of chemical units live, eat, take damage and reproduce. It asks one question: <strong>do simple chemical rules produce neural-like structure beyond what random wiring would?</strong></p><div class="info-box warn"><div class="info-box-label">Current answer</div>Not shown. In a pilot (10 seeds per condition, 100,000 ticks), no feature was consistently more common than in randomly rewired networks. It is a short run with rare features, so small or late effects are not ruled out.</div>
+</div>
+<div class="doc-section" id="designed">
+<h2>DESIGNED VS EVOLVED</h2>
+<table class="doc-table"><tr><th>Designed by hand</th><th>Can change during a run</th></tr><tr><td>Which reactions exist, and their constants</td><td>The 10 reaction rates (inherited, mutated)</td></tr><tr><td>Two motor units (left and right) and how they steer</td><td>Which bonds form, and their strength</td></tr><tr><td>Directional sensing based on where a unit sits</td><td>Number of units, by growth (not inherited)</td></tr><tr><td>The reward rule that traces paths to the motors</td><td></td></tr><tr><td>The thresholds that define each feature</td><td></td></tr></table><p>A feature label means a network passed a threshold test. It does not show that the network works like a nervous system.</p>
+</div>
+<div class="doc-section" id="world">
+<h2>THE WORLD</h2>
+<p>A fixed 1000 × 650 world, the same on every screen.</p><table class="doc-table"><tr><th>Food</th><th>Energy</th><th>Base count</th><th>Spring</th><th>Summer</th><th>Autumn</th><th>Winter</th></tr><tr><td>Seeds</td><td>6</td><td>50</td><td>×1.2</td><td>×0.8</td><td>×0.6</td><td>×0.3</td></tr><tr><td>Berries</td><td>22</td><td>28</td><td>×1.4</td><td>×1.0</td><td>×0.5</td><td>×0.1</td></tr><tr><td>Mushrooms</td><td>45</td><td>12</td><td>×0.5</td><td>×1.2</td><td>×1.8</td><td>×0.2</td></tr><tr><td>Meat</td><td>90</td><td>5</td><td>×0.3</td><td>×0.6</td><td>×1.4</td><td>×0.4</td></tr></table><table class="doc-table"><tr><th>Shelter</th><th>Radius</th><th>Drain while inside</th><th>Count</th></tr><tr><td>Cave</td><td>24</td><td>×0.25</td><td>2</td></tr><tr><td>Dense bush</td><td>20</td><td>×0.55</td><td>4</td></tr><tr><td>Shallow water</td><td>28</td><td>×0.40</td><td>3</td></tr><tr><td>Tall grass</td><td>32</td><td>×0.70</td><td>5</td></tr><tr><td>Rock outcrop</td><td>16</td><td>×1.00</td><td>3</td></tr></table><p><strong>Threats:</strong> six wander the world, 30% faster in autumn and winter. Contact removes 0.045 ATP per unit per tick by day and 0.075 at night.</p><p><strong>Time:</strong> a season is 2,000 ticks. A day is 500 ticks, half of it night. Drain is ×1.25 at night and ×1.35 in winter.</p>
+</div>
+<div class="doc-section" id="body">
+<h2>BODY, SENSING AND MOVEMENT</h2>
+<p>A creature is born with 4 to 6 units. Each holds ATP (energy), ION (potential), SIG (signal) and DMG (damage).</p><div class="formula">response to a stimulus = 0.25 + 0.75 × max(0, cos(stimulus bearing − unit position))</div><p>Each unit senses the strongest nearby food, threat and shelter within its range, most strongly on its own side of the body.</p><div class="formula">turn = (right motor SIG+ION − left motor SIG+ION) × 2<br>speed target = 0.5 + 2 × motor activity, limited to 0.4–3.0</div>
+</div>
+<div class="doc-section" id="reactions">
+<h2>REACTIONS</h2>
+<table class="doc-table"><tr><th>Step</th><th>Rule</th></tr><tr><td>Spontaneous activity</td><td>0.3% chance per tick (if ATP > 0.2): ION + 0.06 to 0.10</td></tr><tr><td>Sensing</td><td>ION + stimulus × r_sense × 0.6</td></tr><tr><td>Firing</td><td>If ION > 0.22: SIG + ION × r_prop; ION falls by 0.6 × that; ION then leaks 10%</td></tr><tr><td>Transmission</td><td>If source SIG > 0.08: target ION + SIG × bond strength × 0.5</td></tr><tr><td>Signal decay</td><td>SIG × (1 − r_decay × 0.15)</td></tr><tr><td>Damage</td><td>If a threat is near: DMG rises with r_dmg and consumes ATP</td></tr><tr><td>Repair</td><td>Up to r_repair × 0.05 per tick (if ATP > 0.2), costing half that in ATP</td></tr><tr><td>Growth</td><td>If mean ATP > 0.7 and mean SIG > 0.3: chance r_grow × 0.1 of a new unit, up to 20</td></tr></table><div class="info-box warn"><div class="info-box-label">Limitation</div>All bonds are excitatory and there is no refractory period.</div>
+</div>
+<div class="doc-section" id="energy">
+<h2>ENERGY</h2>
+<div class="formula">gain per food = (energy / 130) × 1.8 × r_eat / (r_eat + 0.1)</div><div class="formula">drain per tick = (0.0007 + speed × 0.0001) × (0.8 + 1.6 × r_eat) × night × winter × shelter × event<br>plus r_drain × 0.0002</div><p>A higher <em>r_eat</em> digests better but costs more upkeep.</p>
+</div>
+<div class="doc-section" id="bonds">
+<h2>BONDS AND LEARNING</h2>
+<p>A bond is a one-way connection. When two units are active together, a counter for the pair rises by r_bond and fades by 1.5% per tick.</p><div class="formula">a bond forms when the counter exceeds max(0.10, 0.35 − 4 × r_bond)</div><p>New bonds have strength 0.05 to 0.15, with at most 5 per unit. A bond gains r_bond × 0.02 per tick while used, otherwise shrinks by the factor (1 − r_prune × 0.02), and is removed at 0.01.</p><h3>Reward rule</h3><div class="formula">eating: reward = gain × 0.4 &nbsp;|&nbsp; threat contact: reward = −0.045 (day) or −0.075 (night)<br>bonds on a path from an active unit to a motor (up to 6 hops): strength + reward × 0.12<br>no such path: bonds from active units + reward × 0.02<br>after food: other active bonds × 0.998</div><div class="info-box warn"><div class="info-box-label">Limitation</div>This is a three-factor-style shortcut, not a local synaptic rule: it searches the whole network for paths.</div>
+</div>
+<div class="doc-section" id="genome">
+<h2>THE GENOME</h2>
+<table class="doc-table"><tr><th>Rate</th><th>Controls</th><th>Starting range</th></tr><tr><td>r_eat</td><td>Digestion efficiency and upkeep</td><td>0.05–0.20</td></tr><tr><td>r_drain</td><td>Extra energy loss</td><td>0.02–0.06</td></tr><tr><td>r_sense</td><td>Stimulus to ION</td><td>0.02–0.10</td></tr><tr><td>r_prop</td><td>ION to SIG</td><td>0.01–0.07</td></tr><tr><td>r_decay</td><td>Signal loss</td><td>0.05–0.20</td></tr><tr><td>r_bond</td><td>Bond formation and strengthening</td><td>0.005–0.025</td></tr><tr><td>r_prune</td><td>Loss of unused bonds</td><td>0.01–0.04</td></tr><tr><td>r_grow</td><td>New units</td><td>0.001–0.006</td></tr><tr><td>r_dmg</td><td>Damage taken</td><td>0.05–0.20</td></tr><tr><td>r_repair</td><td>Damage repair</td><td>0.02–0.10</td></tr></table><p><strong>Mutation:</strong> per rate, a 12% chance of ×0.7 to ×1.3 and a 3% chance of ±0.01, kept within 0.001–0.99.</p><div class="info-box warn"><div class="info-box-label">Note</div>Lowering r_dmg or r_drain has no cost, so selection can push them down for free.</div>
+</div>
+<div class="doc-section" id="life">
+<h2>REPRODUCTION AND GENERATIONS</h2>
+<p>A creature dies when its mean ATP falls below 0.01. It reproduces asexually when mean ATP > 0.80, it is older than 250 ticks and 350 ticks have passed since the last time (cost 0.35 ATP per unit, population limit 30).</p><p>A <strong>generation</strong> ends when everyone has died. Then 22 new creatures are made. Each parent is the longest-lived of 3 picked at random from the last generation (if it survived more than 40 ticks; otherwise the newcomer is random).</p>
+</div>
+<div class="doc-section" id="settings">
+<h2>EXPERIMENT SETTINGS</h2>
+<table class="doc-table"><tr><th>Add to the address</th><th>Effect</th></tr><tr><td>?seed=7</td><td>Repeatable run (default seed 1)</td></tr><tr><td>&bonds=1</td><td>Offspring also inherit bonds, 85% of them, weights ×0.8–1.2 (off by default)</td></tr><tr><td>&bonus=1</td><td>Complex networks gain extra energy from food (off by default)</td></tr></table><div class="formula">node batch.js --seeds 30 --ticks 500000</div><p>The batch runner covers both bond settings and writes runs.csv and generations.csv.</p>
+</div>
+<div class="doc-section" id="features">
+<h2>FEATURES AND BASELINE</h2>
+<p>Checked every 100 ticks on creatures older than 400 ticks with at least 4 units and 3 bonds.</p><table class="doc-table"><tr><th>Feature</th><th>Test</th></tr><tr><td>Detector unit</td><td>Stimulated in over 40% of its ticks and over 150 times; fired over 80 times but under 60% of ticks</td></tr><tr><td>Motor unit</td><td>A motor unit that fired over 150 times, sent over 100 signals, was stimulated under 15% of ticks and has an old, strong outgoing bond (> 0.4, age > 80)</td></tr><tr><td>Interneuron</td><td>Over 100 receives and fires, stimulated under 5% of ticks, at least 2 strong inputs and 1 strong output (> 0.3)</td></tr><tr><td>Signal path</td><td>A detector reaches a motor within 6 bonds (strength > 0.3, age > 50)</td></tr><tr><td>Feedback loop</td><td>At least 3 mature bonds (> 0.35, age > 100) containing a cycle</td></tr><tr><td>Central hub</td><td>At least 5 mature bonds (> 0.3, age > 60), over 300 fires plus receives, stimulated under 10% of ticks</td></tr></table><p><strong>Baseline:</strong> each check is repeated on 100 networks with the same units, bond count, strengths and ages but random endpoints. A feature is interesting only if real wiring beats this across many seeds.</p>
+</div>
+<div class="doc-section" id="events">
+<h2>EVENTS</h2>
+<p>The first environmental event comes after 1,200–3,200 ticks and later ones every 24,000–72,000 ticks (65% harmful). A new one ends the previous one. The first mutation event comes after 2,000–5,000 ticks, later ones every 40,000–120,000.</p><table class="doc-table"><tr><th>Environmental</th><th>Effect</th></tr><tr><td>Famine</td><td>Food ×0.12</td></tr><tr><td>Drought</td><td>Drain ×2.5</td></tr><tr><td>Predator surge</td><td>6 more threats</td></tr><tr><td>Harsh winter</td><td>Winter, drain ×1.8, food ×0.15</td></tr><tr><td>Disease</td><td>Bonds dissolve at random</td></tr><tr><td>Abundance</td><td>Food ×3</td></tr><tr><td>Warm period</td><td>Drain ×0.45</td></tr><tr><td>Migration</td><td>4–7 random newcomers</td></tr></table><table class="doc-table"><tr><th>Mutation</th><th>Effect</th></tr><tr><td>Radiation</td><td>Mutation chances ×8 for a while</td></tr><tr><td>Gene duplication</td><td>40% of creatures: one rate doubled</td></tr><tr><td>Gene deletion</td><td>30% of creatures: one rate ×0.1</td></tr><tr><td>Gene transfer</td><td>Random pairs swap a rate</td></tr><tr><td>Bottleneck</td><td>Only the top 20% by ATP survive (at least 3)</td></tr></table>
+</div>
+<div class="doc-section" id="competition">
+<h2>COMPETITION</h2>
+<p>Creatures with a network score above 0.15 add pressure to the 80 px area they occupy, which slows food regrowth there once average complexity rises. This stays on even when the complexity bonus is off.</p><div class="formula">score = bond density × 0.5 + mean strength × 0.25 + units/15 × 0.15 + features/6 × 0.1</div>
+</div>
+</main>
+
+<script>
+// Highlight active nav link on scroll
+const sections = document.querySelectorAll('.doc-section');
+const navLinks = document.querySelectorAll('nav a[href^="#"]');
+
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 60) current = s.id;
+  });
+  navLinks.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#'+current);
+  });
+});
+</script>
+</body>
+</html>
